@@ -38,23 +38,3 @@ func TestNextMidnight(t *testing.T) {
 		}
 	}
 }
-
-func TestIsMonthStart(t *testing.T) {
-	sp := mustLoc(t, "America/Sao_Paulo")
-	cases := []struct {
-		name string
-		now  time.Time
-		loc  *time.Location
-		want bool
-	}{
-		{"00:30Z de 01/12 ainda é 30/11 em São Paulo (21:30)", time.Date(2026, 12, 1, 0, 30, 0, 0, time.UTC), sp, false},
-		{"00:05 de 01/12 em São Paulo", time.Date(2026, 12, 1, 3, 5, 0, 0, time.UTC), sp, true},
-		{"mesmo instante em UTC é dia 1", time.Date(2026, 12, 1, 0, 30, 0, 0, time.UTC), time.UTC, true},
-		{"dia 2", time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC), sp, false},
-	}
-	for _, tc := range cases {
-		if got := isMonthStart(tc.now, tc.loc); got != tc.want {
-			t.Errorf("%s: got %v", tc.name, got)
-		}
-	}
-}

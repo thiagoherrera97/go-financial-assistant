@@ -2,8 +2,10 @@ package ledger
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/MarcosAAlbanoJunior/go-financial-assistant/internal/domain"
@@ -18,6 +20,14 @@ type MonthlyReport struct {
 	clock     domain.Clock
 	loc       *time.Location // fuso do dono: o "mês anterior" é o do calendário dele
 	cycles    func() domain.Cycles
+	sent      ReportLog  // ciclos já enviados; sem ele, SendDue não envia nada
+	mu        sync.Mutex // a rotina diária e a sincronização chamam SendDue em paralelo
+}
+
+// ReportLog lembra quais ciclos já tiveram o relatório enviado.
+type ReportLog interface {
+	LastReported(ctx context.Context) (time.Time, bool, error)
+	MarkReported(ctx context.Context, cycle time.Time) error
 }
 
 func NewMonthlyReport(exporter CSVExporter, messenger ports.Messenger, phone string, logger *slog.Logger) *MonthlyReport {
@@ -44,14 +54,56 @@ func (r *MonthlyReport) SetLocation(loc *time.Location) {
 	}
 }
 
-func (r *MonthlyReport) Send(ctx context.Context) error {
-	now := r.clock.Now().In(r.loc)
-	prevMonth := previousMonth(now)
-	if r.cycles != nil {
-		// O último ciclo fechado: o do mês em curso ainda está em andamento.
-		prevMonth = r.cycles().KeyOf(now).AddDate(0, -1, 0)
-	}
+// SetReportLog liga o registro dos ciclos já enviados, usado por SendDue.
+func (r *MonthlyReport) SetReportLog(l ReportLog) { r.sent = l }
 
+// lastClosed é o último ciclo fechado: o de hoje ainda está em andamento. Sem ciclos, o mês anterior do calendário.
+func (r *MonthlyReport) lastClosed() time.Time {
+	now := r.clock.Now().In(r.loc)
+	if r.cycles != nil {
+		return r.cycles().KeyOf(now).AddDate(0, -1, 0)
+	}
+	return previousMonth(now)
+}
+
+// SendDue envia o relatório do ciclo que acabou de fechar, uma vez só. É chamado à meia-noite e depois de cada
+// sincronização: o ciclo fecha quando o seguinte começa, no dia do salário ou antes, se o crédito chegou adiantado.
+// Sem nenhum envio registrado (a primeira vez), só marca o último ciclo fechado, para não mandar um relatório antigo.
+// Com o canal fora do ar, espera a próxima chamada.
+func (r *MonthlyReport) SendDue(ctx context.Context) error {
+	if r.sent == nil {
+		return nil
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	closed := r.lastClosed()
+	last, ok, err := r.sent.LastReported(ctx)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		r.logger.Info("relatório mensal: começando a contar deste ciclo", "month", closed.Format("01/2006"))
+		return r.sent.MarkReported(ctx, closed)
+	}
+	if !closed.After(last) {
+		return nil
+	}
+	if err := r.send(ctx, closed); err != nil {
+		if errors.Is(err, ports.ErrNoChannel) {
+			return nil
+		}
+		return err
+	}
+	return r.sent.MarkReported(ctx, closed)
+}
+
+// Send envia já o relatório do último ciclo fechado, sem conferir se ele já foi enviado.
+func (r *MonthlyReport) Send(ctx context.Context) error {
+	return r.send(ctx, r.lastClosed())
+}
+
+func (r *MonthlyReport) send(ctx context.Context, prevMonth time.Time) error {
 	data, filename, summary, err := r.exporter.Execute(ctx, prevMonth)
 	if err != nil {
 		return fmt.Errorf("erro ao gerar relatório mensal: %w", err)

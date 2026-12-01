@@ -32,14 +32,11 @@ func (a *app) startJobs() {
 		}
 	}
 	go insights.NewDigestJob(a.insights, &a.channel, "", a.logger, a.settings.Digest, a.onChange()).Run(a.ctx)
-	report := ledger.NewMonthlyReport(a.exportCSV, &a.channel, "", a.logger)
-	report.SetLocation(a.location())
-	report.SetCycles(a.cycles.Current)
-	go a.runDaily(report)
+	go a.runDaily(a.monthlyReport)
 }
 
-// runDaily gera as despesas recorrentes à meia-noite do fuso do dono (DIGEST_TIMEZONE) e, no dia 1 dele, envia o
-// relatório mensal do mês que acabou.
+// runDaily gera as despesas recorrentes à meia-noite do fuso do dono (DIGEST_TIMEZONE) e envia o relatório mensal do
+// ciclo que acabou de fechar, se houver (a sincronização também confere, para o salário que chega adiantado).
 func (a *app) runDaily(monthlyReport *ledger.MonthlyReport) {
 	loc := a.location()
 	clock := domain.SystemClock{}
@@ -52,10 +49,8 @@ func (a *app) runDaily(monthlyReport *ledger.MonthlyReport) {
 			if err := a.analyzeExpense.GenerateRecurringExpenses(a.ctx); err != nil {
 				a.logger.Error("erro ao gerar despesas recorrentes", "error", err)
 			}
-			if isMonthStart(clock.Now(), loc) {
-				if err := monthlyReport.Send(a.ctx); err != nil {
-					a.logger.Error("erro ao enviar relatório mensal", "error", err)
-				}
+			if err := monthlyReport.SendDue(a.ctx); err != nil {
+				a.logger.Error("erro ao enviar relatório mensal", "error", err)
 			}
 		}
 	}
@@ -74,9 +69,4 @@ func (a *app) location() *time.Location {
 func nextMidnight(now time.Time, loc *time.Location) time.Time {
 	local := now.In(loc)
 	return time.Date(local.Year(), local.Month(), local.Day()+1, 0, 0, 0, 0, loc)
-}
-
-// isMonthStart diz se now é o dia 1 do calendário em loc.
-func isMonthStart(now time.Time, loc *time.Location) bool {
-	return now.In(loc).Day() == 1
 }

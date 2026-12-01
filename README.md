@@ -56,7 +56,7 @@ Conecte seus bancos pelo **Open Finance**, converse com o seu próprio **bot no 
 | `gastei 45 reais no almoço no pix` | Registra a despesa (precisa da IA) |
 | Foto de recibo ou PDF do extrato | Lê e registra as transações (precisa da IA) |
 | Toda segunda às 9h | O resumo semanal chega sozinho (dia e hora configuráveis) |
-| Dia 1 de cada mês | A planilha CSV do mês anterior chega sozinha |
+| Quando um ciclo fecha (o salário caiu; sem salário configurado, no dia 1) | A planilha CSV do ciclo que acabou chega sozinha |
 
 ## Antes de começar: crie o seu bot no Telegram
 

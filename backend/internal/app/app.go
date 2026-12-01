@@ -42,6 +42,7 @@ type app struct {
 	ledger         ports.PurchaseRepository
 	analyzeExpense *ledger.AnalyzeExpense
 	exportCSV      *ledger.ExportCSV
+	monthlyReport  *ledger.MonthlyReport // o CSV do ciclo que fechou, enviado sozinho
 	insights       *insights.Insights
 	cycles         *cycles.Service // ciclos do salário (ver docs/regras-de-calculo.md)
 	syncer         *openfinance.SyncOpenFinance
@@ -125,6 +126,10 @@ func (a *app) buildServices() error {
 	if err := a.cycles.Refresh(a.ctx); err != nil {
 		a.logger.Error("erro ao calcular os ciclos; as telas usam o mês do calendário", "error", err)
 	}
+	a.monthlyReport = ledger.NewMonthlyReport(a.exportCSV, &a.channel, "", a.logger)
+	a.monthlyReport.SetLocation(a.location())
+	a.monthlyReport.SetCycles(a.cycles.Current)
+	a.monthlyReport.SetReportLog(db.NewMonthlyReportRepo(a.db))
 	a.insights.SetCardCloseDays(func() int { return a.settings.Int("CARD_CLOSE_DAYS_BEFORE_DUE") })
 	a.insights.SetSalarySchedule(a.settings.SalaryParts)
 
