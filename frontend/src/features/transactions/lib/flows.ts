@@ -90,7 +90,7 @@ export function canMakeRecurring(t: Pick<Transaction, 'paymentMethod' | 'install
 export function transactionToFlowForm(
   t: Pick<Transaction, 'date' | 'description' | 'note' | 'amount' | 'kind' | 'transferDirection'>,
 ): FlowForm {
-  const isIn = t.kind === 'INCOME' || (t.kind === 'TRANSFER' && t.transferDirection === 'IN')
+  const isIn = isIncoming(t)
   const month = t.date.slice(0, 7)
   const fromNote = installmentIn(t.note, NOTE_INSTALLMENT)
   const fromDescription = fromNote ? null : installmentIn(t.description, DESCRIPTION_INSTALLMENT)
@@ -107,4 +107,20 @@ export function transactionToFlowForm(
     installments: part ? String(part.t) : '',
     payeeMatch: payee.slice(0, 200),
   }
+}
+
+const isIncoming = (t: Pick<Transaction, 'kind' | 'transferDirection'>) =>
+  t.kind === 'INCOME' || (t.kind === 'TRANSFER' && t.transferDirection === 'IN')
+
+/** A recorrência que já contou esta transação como feita (a lista matches vem do backend, com a mesma regra que marca
+ * "Pago este mês"): aí não faz sentido oferecer "tornar recorrente" de novo. */
+export function recurringFlowOf<F extends Pick<RecurringFlow, 'matches'>>(
+  t: Pick<Transaction, 'date' | 'description' | 'amount' | 'kind' | 'transferDirection'>,
+  flows: F[],
+): F | undefined {
+  const isIn = isIncoming(t)
+  const amount = Math.abs(t.amount)
+  return flows.find((f) =>
+    f.matches.some((m) => m.in === isIn && m.date === t.date && m.label === t.description && Math.abs(m.amount - amount) < 0.005),
+  )
 }

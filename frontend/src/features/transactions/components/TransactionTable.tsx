@@ -6,7 +6,8 @@ import { ClassificationEditor } from './ClassificationEditor'
 import { EssentialBadge } from './EssentialBadge'
 import { Repeat } from 'lucide-react'
 import { useRecurringDraft } from '../lib/recurringDraft'
-import { canMakeRecurring, transactionToFlowForm } from '../lib/flows'
+import { canMakeRecurring, recurringFlowOf, transactionToFlowForm } from '../lib/flows'
+import { useRecurringFlows } from '../api'
 import type { Transaction } from '../api'
 
 const categoryText = (t: Transaction) => (t.subcategoryLabel ? `${t.categoryLabel} › ${t.subcategoryLabel}` : t.categoryLabel)
@@ -14,6 +15,8 @@ const categoryText = (t: Transaction) => (t.subcategoryLabel ? `${t.categoryLabe
 /** Tabela de lançamentos: data, descrição e valor primeiro. Em cards estreitas categoria e conta descem para baixo da descrição. */
 export function TransactionTable({ items, hideCategory = false }: { items: Transaction[]; hideCategory?: boolean }) {
   const recurring = useRecurringDraft()
+  // Mesma consulta do card de Recorrências (já em cache): diz quais transações já contam para uma recorrência.
+  const flows = useRecurringFlows().data ?? []
   return (
     <div className="table-scroll">
       <table className="data tx">
@@ -78,11 +81,18 @@ export function TransactionTable({ items, hideCategory = false }: { items: Trans
                     <ClassificationEditor key={`${t.id}:${t.category}:${t.subcategory}`} tx={t} />
                     {t.source === 'MANUAL' && t.type === 'SINGLE' && <DeleteManual id={t.id} />}
                     {/* Cartão de crédito fica de fora: o banco já manda as parcelas e o app só reconhece contas correntes. */}
-                    {recurring && canMakeRecurring(t) && (
-                      <button type="button" className="tx-note-btn" onClick={() => recurring.setDraft(transactionToFlowForm(t))}>
-                        <Repeat size={13} aria-hidden="true" /> tornar recorrente
-                      </button>
-                    )}
+                    {recurring && canMakeRecurring(t) && (() => {
+                      const flow = recurringFlowOf(t, flows)
+                      return flow ? (
+                        <span className="tx-note-btn" title="Esta transação já conta para uma recorrência">
+                          <Repeat size={13} aria-hidden="true" /> recorrente: {flow.name}
+                        </span>
+                      ) : (
+                        <button type="button" className="tx-note-btn" onClick={() => recurring.setDraft(transactionToFlowForm(t))}>
+                          <Repeat size={13} aria-hidden="true" /> tornar recorrente
+                        </button>
+                      )
+                    })()}
                   </span>
                 </td>
                 <td className={`amount amount-${a.tone}`}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canMakeRecurring, cleanPayee, emptyFlowForm, flowRule, toFlowInput, transactionToFlowForm } from './flows'
+import { canMakeRecurring, recurringFlowOf, cleanPayee, emptyFlowForm, flowRule, toFlowInput, transactionToFlowForm } from './flows'
 
 describe('toFlowInput', () => {
   it('monta a ajuda que cresce até um teto', () => {
@@ -86,5 +86,23 @@ describe('transactionToFlowForm: datas e parcela na descrição', () => {
       installments: '5', startMonth: '2026-10', payeeMatch: 'FINANCIAMENTO', name: 'FINANCIAMENTO',
     })
     expect(transactionToFlowForm({ ...t, description: 'CURSO X (3/6)' })).toMatchObject({ installments: '6', payeeMatch: 'CURSO X' })
+  })
+})
+
+describe('recurringFlowOf', () => {
+  const flow = (name: string, matches: { date: string; amount: number; label: string; in: boolean }[]) => ({ name, matches })
+  const flows = [
+    flow('Ajuda', [{ date: '2026-11-10', amount: 400, label: 'Pix recebido Fulana', in: true }]),
+    flow('Financiamento', [{ date: '2026-11-30', amount: 1500, label: 'BANCO X FINANC', in: false }]),
+  ]
+  const t = { date: '2026-11-30', description: 'BANCO X FINANC', amount: -1500, kind: 'EXPENSE' as const }
+  it('acha a recorrência que já contou a transação', () => {
+    expect(recurringFlowOf(t, flows)?.name).toBe('Financiamento')
+    expect(recurringFlowOf({ date: '2026-11-10', description: 'Pix recebido Fulana', amount: 400, kind: 'INCOME' }, flows)?.name).toBe('Ajuda')
+  })
+  it('mesmo pagador com outro valor, outro dia ou outro sentido não é dela', () => {
+    expect(recurringFlowOf({ ...t, amount: -100 }, flows)).toBeUndefined()
+    expect(recurringFlowOf({ ...t, date: '2026-10-30' }, flows)).toBeUndefined()
+    expect(recurringFlowOf({ ...t, kind: 'INCOME', amount: 1500 }, flows)).toBeUndefined()
   })
 })
