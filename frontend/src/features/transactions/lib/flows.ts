@@ -1,4 +1,5 @@
-import type { FlowInput, RecurringFlow } from '../api'
+import type { FlowInput, RecurringFlow, Transaction } from '../api'
+import { shiftMonth } from '../../../shared/lib/months'
 
 /** O formulário guarda tudo como texto; toFlowInput valida e converte (a API valida de novo). */
 export interface FlowForm {
@@ -51,4 +52,47 @@ export function flowRule(f: Pick<RecurringFlow, 'step' | 'maxAmount' | 'installm
   if (f.step > 0) parts.push(`sobe ${money(f.step)} por mês${f.maxAmount > 0 ? ` até ${money(f.maxAmount)}` : ''}`)
   if (f.installments > 0) parts.push(`${f.installments}x`)
   return parts.join(' · ')
+}
+
+/** O nome de quem paga ou recebe, sem o que o banco escreve antes dele ("PIX RECEBIDO   12345678 FULANO" → "FULANO"): é o
+ * que se repete de um mês para o outro, então é o que serve de "nome no extrato". */
+export function cleanPayee(description: string): string {
+  return description
+    .replace(/^\s*(pix|ted|doc|transfer[êe]ncia)(\s+(enviad|recebid)[oa])?\s+/i, '')
+    .replace(/^\d+\s+/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+const INSTALLMENT = /\b(\d{1,3})\s*\/\s*(\d{1,3})\b/
+
+/** "N/T" (1 ≤ N ≤ T ≤ 120) em text: a parcela N de T. */
+function installmentIn(text: string): { n: number; t: number; match: string } | null {
+  const m = INSTALLMENT.exec(text)
+  if (!m) return null
+  const n = Number(m[1])
+  const t = Number(m[2])
+  return n >= 1 && n <= t && t <= 120 ? { n, t, match: m[0] } : null
+}
+
+/** O formulário de recorrência montado a partir de uma transação que já aconteceu. Com "N/T" na nota (ou na descrição),
+ * a recorrência começa N−1 meses antes, então a transação conta como a parcela N já feita. */
+export function transactionToFlowForm(
+  t: Pick<Transaction, 'date' | 'description' | 'note' | 'amount' | 'kind' | 'transferDirection'>,
+): FlowForm {
+  const isIn = t.kind === 'INCOME' || (t.kind === 'TRANSFER' && t.transferDirection === 'IN')
+  const month = t.date.slice(0, 7)
+  const payee = cleanPayee(t.description)
+  const fromNote = installmentIn(t.note)
+  const part = fromNote ?? installmentIn(t.description)
+  const note = fromNote ? t.note.replace(fromNote.match, '') : t.note
+  const name = (note.replace(/\s+/g, ' ').trim() || payee).slice(0, 60)
+  return {
+    ...emptyFlowForm(isIn, part ? shiftMonth(month, -(part.n - 1)) : month),
+    name,
+    amount: String(Math.abs(t.amount)),
+    day: String(Number(t.date.slice(8, 10))),
+    installments: part ? String(part.t) : '',
+    payeeMatch: payee.slice(0, 200),
+  }
 }
