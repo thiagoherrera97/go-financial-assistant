@@ -766,3 +766,55 @@ func TestSetTimezone_AppliesToNewConnections(t *testing.T) {
 		t.Errorf("depois de SetTimezone: %s", z)
 	}
 }
+
+func TestRefreshExternal_PostsPendingPayment(t *testing.T) {
+	repo, pg := newTestRepo(t)
+	ctx := context.Background()
+	acc := testAccount(t, repo, pg)
+
+	desc := "teste-open-finance"
+	p, _ := domain.NewPurchase(42.5, &desc, domain.CategoryFood, domain.PaymentMethodCreditCard, domain.PurchaseTypeSingle, "[open finance]")
+	cleanup(t, pg, p)
+	buy := time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC)
+	extID := "of-test-pendente"
+	pay := domain.NewPayment(p.ID, 42.5, domain.PaymentStatusPending)
+	pay.ExternalID, pay.DueDate = &extID, &buy
+	if err := repo.SaveExternal(ctx, p, pay); err != nil {
+		t.Fatal(err)
+	}
+	state := func() (string, *time.Time) {
+		t.Helper()
+		var status string
+		var paid *time.Time
+		if err := pg.Pool.QueryRow(ctx, `SELECT status, paid_at FROM payments WHERE external_id = $1`, extID).Scan(&status, &paid); err != nil {
+			t.Fatal(err)
+		}
+		return status, paid
+	}
+	refresh := func(pending bool) {
+		t.Helper()
+		if ok, err := repo.RefreshExternal(ctx, ports.ExternalTransaction{ID: extID, Date: buy, Pending: pending, Category: domain.CategoryOther}, acc); err != nil || !ok {
+			t.Fatalf("ok=%v err=%v", ok, err)
+		}
+	}
+
+	// Ainda pendente no banco: continua pendente.
+	refresh(true)
+	if s, paid := state(); s != "PENDING" || paid != nil {
+		t.Fatalf("deveria seguir pendente: %s %v", s, paid)
+	}
+
+	// Fatura fechou e o banco lançou a compra: vira paga, no dia da compra.
+	refresh(false)
+	s, paid := state()
+	if s != "PAID" || paid == nil || paid.UTC().Format("2006-01-02") != "2026-11-20" {
+		t.Fatalf("deveria virar paga em 2026-11-20: %s %v", s, paid)
+	}
+
+	// Cancelada à mão não volta.
+	pg.Pool.Exec(ctx, `UPDATE payments SET status = 'CANCELLED' WHERE external_id = $1`, extID) //nolint:errcheck
+	refresh(false)
+	if s, _ := state(); s != "CANCELLED" {
+		t.Errorf("cancelada não deveria mudar: %s", s)
+	}
+}

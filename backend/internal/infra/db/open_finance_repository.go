@@ -90,7 +90,10 @@ func (r *LedgerRepo) RefreshExternal(ctx context.Context, tx ports.ExternalTrans
 		WITH linked AS (
 			UPDATE payments SET account_id = COALESCE(account_id, $2),
 				due_date = CASE WHEN $4 THEN $5::date ELSE due_date END,
-				paid_at = CASE WHEN $4 AND paid_at IS NOT NULL THEN $5::timestamptz ELSE paid_at END,
+				paid_at = CASE WHEN status = 'PENDING' AND NOT $8 THEN COALESCE(paid_at, $5::timestamptz)
+					WHEN $4 AND paid_at IS NOT NULL THEN $5::timestamptz ELSE paid_at END,
+				-- Compra da fatura aberta chega pendente; quando a fatura fecha, o banco a lança e ela vira paga.
+				status = CASE WHEN status = 'PENDING' AND NOT $8 THEN 'PAID' ELSE status END,
 				card_bill_id = COALESCE(NULLIF($6, ''), card_bill_id),
 				bank_time = $7
 			WHERE external_id = $1 RETURNING purchase_id
@@ -102,7 +105,7 @@ func (r *LedgerRepo) RefreshExternal(ctx context.Context, tx ports.ExternalTrans
 		SELECT COUNT(*) FROM linked
 	`
 	var n int
-	if err := r.db.Pool.QueryRow(ctx, query, tx.ID, accountID, tx.Category, tx.Installment, tx.Date, tx.BillID, tx.BankTime).Scan(&n); err != nil {
+	if err := r.db.Pool.QueryRow(ctx, query, tx.ID, accountID, tx.Category, tx.Installment, tx.Date, tx.BillID, tx.BankTime, tx.Pending).Scan(&n); err != nil {
 		return false, fmt.Errorf("erro ao verificar transação externa: %w", err)
 	}
 	return n > 0, nil
