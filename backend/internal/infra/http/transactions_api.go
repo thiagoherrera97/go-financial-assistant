@@ -168,6 +168,19 @@ func (a *api) transactions(w http.ResponseWriter, r *http.Request) {
 		Note              string     `json:"note"`
 		BankTime          *time.Time `json:"bankTime,omitempty"`
 		PurchaseDate      string     `json:"purchaseDate,omitempty"`
+		FixedKey          string     `json:"fixedKey,omitempty"`  // só em conta fixa do cartão (ou desligada)
+		FixedBill         string     `json:"fixedBill,omitempty"` // AUTO, ON ou OFF
+	}
+	// A mesma decisão do Orçamento diz qual cobrança de cartão é conta fixa (para o "desligar" da linha).
+	var fixed map[string]domain.FixedState
+	for _, t := range txs {
+		if t.FixedKey != "" {
+			if fixed, err = a.insights.FixedStates(r.Context(), a.now()); err != nil {
+				a.fail(w, "transações", err)
+				return
+			}
+			break
+		}
 	}
 	items := make([]item, len(txs))
 	for i, t := range txs {
@@ -178,9 +191,12 @@ func (a *api) transactions(w http.ResponseWriter, r *http.Request) {
 		items[i] = item{t.ID, t.Date.Format(time.DateOnly), t.Description, t.Category, domain.Category(t.Category).Label(),
 			t.Subcategory, domain.Subcategory(t.Subcategory).Label(), t.Essential,
 			t.PaymentMethod, domain.PaymentMethod(t.PaymentMethod).Label(), t.Kind, t.TransferDirection, t.Type, t.Status,
-			t.Amount, t.InstallmentNumber, t.AccountID, t.AccountName, source, t.Note, t.BankTime, ""}
+			t.Amount, t.InstallmentNumber, t.AccountID, t.AccountName, source, t.Note, t.BankTime, "", "", ""}
 		if t.PurchaseDate != nil {
 			items[i].PurchaseDate = t.PurchaseDate.Format(time.DateOnly)
+		}
+		if state, ok := fixed[t.FixedKey]; ok && t.FixedKey != "" {
+			items[i].FixedKey, items[i].FixedBill = t.FixedKey, string(state)
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items, "total": total, "page": page, "limit": f.Limit})

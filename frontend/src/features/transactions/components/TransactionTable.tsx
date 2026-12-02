@@ -1,6 +1,7 @@
 import { describeAmount, formatBankTime, formatDay } from '../lib/transactions'
 import { CategoryChip } from '../../../shared/components/CategoryChip'
 import { DeleteManual } from './DeleteManual'
+import { FixedBillToggle } from './FixedBillToggle'
 import { NoteEditor } from '../../../shared/components/NoteEditor'
 import { ClassificationEditor } from './ClassificationEditor'
 import { EssentialBadge } from './EssentialBadge'
@@ -80,6 +81,7 @@ export function TransactionTable({ items, hideCategory = false }: { items: Trans
                     <NoteEditor key={`${t.id}:${t.note}`} id={t.id} note={t.note} />
                     <ClassificationEditor key={`${t.id}:${t.category}:${t.subcategory}`} tx={t} />
                     {t.source === 'MANUAL' && t.type === 'SINGLE' && <DeleteManual id={t.id} />}
+                    {t.fixedKey && t.fixedBill && <FixedBillToggle fixedKey={t.fixedKey} state={t.fixedBill} />}
                     {/* Cartão de crédito fica de fora: o banco já manda as parcelas e o app só reconhece contas correntes. */}
                     {recurring && canMakeRecurring(t) && (() => {
                       const flow = recurringFlowOf(t, flows)

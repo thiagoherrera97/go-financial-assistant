@@ -88,3 +88,39 @@ func TestRebuildCardForecasts_FixedBills(t *testing.T) {
 		t.Fatalf("segunda reconstrução: %d, %v", f, err)
 	}
 }
+
+// Conta mensal e um parcelamento com o mesmo nome no extrato ("CONTA X" e "CONTA X (3/18)") são contas diferentes: senão
+// a conta mensal herda a classe "parcelada" e nunca vira conta fixa.
+func TestExpenseKeyMonths_InstallmentsHaveTheirOwnKey(t *testing.T) {
+	repo, pg := newTestRepo(t)
+	ctx := context.Background()
+	day := func(s string) time.Time { v, _ := time.Parse("2006-01-02", s); return v }
+	due := day("2026-11-10")
+	card, err := repo.UpsertAccount(ctx, ports.ExternalAccount{ID: "ik-test-card", ItemID: "ik-test", Type: "CREDIT", Name: "CARTAO KEY TESTE", Last4: "0002", DueDate: &due})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		pg.Pool.Exec(context.Background(), `DELETE FROM purchases WHERE id IN (SELECT purchase_id FROM payments WHERE account_id = $1)`, card)
+		pg.Pool.Exec(context.Background(), `DELETE FROM accounts WHERE id = $1`, card)
+	})
+	cardExpense(t, repo, pg, card, "ik-t1", "IKCONTA OPERADORA", 120, day("1998-03-10"))
+	cardExpense(t, repo, pg, card, "ik-t2", "IKCONTA OPERADORA (3/18)", 6.5, day("1998-03-05"))
+
+	rows, err := (&BudgetRepo{db: pg}).ExpenseKeyMonths(ctx, day("1998-03-01"), day("1998-03-01"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]bool{}
+	for _, r := range rows {
+		if r.Key == "ikconta operadora" || r.Key == "ikconta operadora parcelado" {
+			got[r.Key] = r.Installment
+		}
+	}
+	if inst, ok := got["ikconta operadora"]; !ok || inst {
+		t.Errorf("conta mensal deveria ter a chave própria, sem parcela: %v", got)
+	}
+	if inst, ok := got["ikconta operadora parcelado"]; !ok || !inst {
+		t.Errorf("parcelamento deveria ter a chave com sufixo: %v", got)
+	}
+}

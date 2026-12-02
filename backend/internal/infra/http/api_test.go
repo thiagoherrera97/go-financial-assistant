@@ -20,6 +20,7 @@ import (
 const testPassword = "senha-de-teste-123"
 
 type fakeReader struct {
+	txs            []domain.Transaction // se definido, Transactions devolve estas
 	salaryCredits  []domain.SalaryCredit
 	salaryDecided  []string // DecideSalary/UndoSalaryDecision gravados: "id kind mês dia" ou "undo id"
 	monthLines     []domain.MonthLine
@@ -85,6 +86,9 @@ func (f *fakeReader) ExpenseBreakdown(_ context.Context, _ time.Time, by domain.
 }
 func (f *fakeReader) Transactions(_ context.Context, flt domain.TransactionFilter) ([]domain.Transaction, int, error) {
 	f.filter = flt
+	if f.txs != nil {
+		return f.txs, len(f.txs), f.err
+	}
 	return []domain.Transaction{{ID: uuid.New(), Date: time.Date(2026, 9, 3, 0, 0, 0, 0, time.UTC), Category: "FOOD", PaymentMethod: "PIX", Kind: "EXPENSE", Type: "SINGLE", Status: "PAID", Amount: 12.5, FromOpenFinance: true}}, 1, f.err
 }
 func (f *fakeReader) Positions(context.Context) ([]domain.Position, error) {
@@ -1043,5 +1047,34 @@ func TestAPI_SummaryOtherShare(t *testing.T) {
 	rec = do(s, "GET", "/api/summary?month=2026-09", "", nil, login(t, s))
 	if !strings.Contains(rec.Body.String(), `"otherShare":null`) {
 		t.Errorf("sem despesas o otherShare deve ser null: %s", rec.Body)
+	}
+}
+
+func TestAPI_TransactionsFixedBillState(t *testing.T) {
+	r := &fakeReader{rules: map[string]domain.ExpenseClass{"netflix": domain.ClassFixed}}
+	r.txs = []domain.Transaction{
+		{ID: uuid.New(), Date: time.Date(2026, 9, 12, 0, 0, 0, 0, time.UTC), Description: "NETFLIX", Category: "ENTERTAINMENT", PaymentMethod: "CREDIT_CARD", Kind: "EXPENSE", Type: "SINGLE", Status: "PAID", Amount: 44.9, FixedKey: "netflix"},
+		{ID: uuid.New(), Date: time.Date(2026, 9, 13, 0, 0, 0, 0, time.UTC), Description: "MERCADO", Category: "MARKET", PaymentMethod: "CREDIT_CARD", Kind: "EXPENSE", Type: "SINGLE", Status: "PAID", Amount: 80, FixedKey: "mercado"},
+	}
+	s := newTestAPI(t, r)
+	rec := do(s, "GET", "/api/transactions?month=2026-09", "", nil, login(t, s))
+	if rec.Code != 200 {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	var body struct {
+		Items []struct {
+			Description string `json:"description"`
+			FixedKey    string `json:"fixedKey"`
+			FixedBill   string `json:"fixedBill"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if len(body.Items) != 2 || body.Items[0].FixedBill != "ON" || body.Items[0].FixedKey != "netflix" {
+		t.Errorf("conta fixa do cartão: %+v", body.Items)
+	}
+	if body.Items[1].FixedBill != "" || body.Items[1].FixedKey != "" || strings.Contains(rec.Body.String(), `"fixedKey":"mercado"`) {
+		t.Errorf("compra comum não deveria ter estado: %s", rec.Body)
 	}
 }

@@ -29,6 +29,10 @@ export interface Transaction {
   bankTime?: string
   /** Dia da compra (AAAA-MM-DD) numa parcela 2+ do cartão, cuja `date` é a da fatura; ausente nos demais. */
   purchaseDate?: string
+  /** Chave da conta (a do Orçamento), só numa cobrança de cartão que é conta fixa ou foi desligada. */
+  fixedKey?: string
+  /** AUTO = conta fixa detectada, ON = ligada à mão, OFF = desligada à mão. Ausente nas demais. */
+  fixedBill?: 'AUTO' | 'ON' | 'OFF'
 }
 
 export interface TransactionGroup {

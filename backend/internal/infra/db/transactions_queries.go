@@ -98,7 +98,10 @@ func (r *TransactionsRepo) Transactions(ctx context.Context, f domain.Transactio
 		       COALESCE(p.description, ''), p.category, COALESCE(p.subcategory, ''), p.essential, p.payment_method, p.kind,
 		       COALESCE(p.transfer_direction, ''), p.type, pay.status, pay.amount,
 		       pay.installment_number, a.id, COALESCE(a.name || ' ' || a.last4, ''),
-		       pay.external_id IS NOT NULL, COALESCE(pay.note, ''), pay.bank_time, first.day, COUNT(*) OVER ()
+		       pay.external_id IS NOT NULL, COALESCE(pay.note, ''), pay.bank_time, first.day,
+		       CASE WHEN a.type = 'CREDIT' AND p.kind = 'EXPENSE' AND p.description IS NOT NULL AND NOT `+isInstallment+`
+		            THEN `+expenseKey+` ELSE '' END,
+		       COUNT(*) OVER ()
 		FROM payments pay
 		JOIN purchases p ON p.id = pay.purchase_id
 		LEFT JOIN accounts a ON a.id = pay.account_id
@@ -122,7 +125,7 @@ func (r *TransactionsRepo) Transactions(ctx context.Context, f domain.Transactio
 		var t domain.Transaction
 		if err := rows.Scan(&t.ID, &t.Date, &t.Description, &t.Category, &t.Subcategory, &t.Essential, &t.PaymentMethod, &t.Kind,
 			&t.TransferDirection, &t.Type, &t.Status, &t.Amount, &t.InstallmentNumber,
-			&t.AccountID, &t.AccountName, &t.FromOpenFinance, &t.Note, &t.BankTime, &t.PurchaseDate, &total); err != nil {
+			&t.AccountID, &t.AccountName, &t.FromOpenFinance, &t.Note, &t.BankTime, &t.PurchaseDate, &t.FixedKey, &total); err != nil {
 			return nil, 0, fmt.Errorf("erro ao escanear transação: %w", err)
 		}
 		result = append(result, t)

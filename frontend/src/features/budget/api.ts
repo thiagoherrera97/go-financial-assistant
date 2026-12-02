@@ -40,10 +40,4 @@ export const useBudget = (month: string) =>
     placeholderData: keepPreviousData,
   })
 
-/** Corrige à mão se uma conta é fixa ou variável; "AUTO" volta à detecção automática. */
-export const setExpenseRule = (key: string, cls: 'FIXED' | 'VARIABLE' | 'AUTO') =>
-  request('/api/expense-rules', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ key, class: cls }),
-  })
+export { setExpenseRule } from '../../shared/api/expenseRules'
