@@ -15,6 +15,9 @@ type BudgetReader interface {
 	ExpenseKeyMonths(ctx context.Context, from, to time.Time) ([]domain.ExpenseKeyMonth, error)
 	// ExpenseRules devolve as correções manuais (chave -> FIXED ou VARIABLE).
 	ExpenseRules(ctx context.Context) (map[string]domain.ExpenseClass, error)
+	// CardCharges devolve as cobranças reais de cartão desde from (sem parcelas) e a data da cobrança mais recente de cada
+	// conta em qualquer conta.
+	CardCharges(ctx context.Context, from time.Time) ([]domain.CardCharge, map[string]time.Time, error)
 	// IncomePayments devolve cada entrada de renda de from a to (primeiros dias dos meses).
 	IncomePayments(ctx context.Context, from, to time.Time) ([]domain.IncomePayment, error)
 	// MonthLines devolve os lançamentos (não cancelados) do mês, pelo mesmo critério de mês das outras telas.

@@ -105,7 +105,7 @@ func (m *mockStore) SaveCardBills(ctx context.Context, accountID uuid.UUID, bill
 	return nil
 }
 
-func (m *mockStore) RebuildCardForecasts(ctx context.Context, closeDaysBefore int, today time.Time) (int, int, error) {
+func (m *mockStore) RebuildCardForecasts(ctx context.Context, closeDaysBefore int, today time.Time, _ []domain.FixedCardBill, _ []domain.CardCharge) (int, int, error) {
 	if m.rebuildFn != nil {
 		return m.rebuildFn(ctx, closeDaysBefore, today)
 	}

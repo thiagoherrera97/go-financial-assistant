@@ -38,8 +38,19 @@ type SyncOpenFinance struct {
 	clock        domain.Clock
 	loc          *time.Location // fuso do dono: o dia do saldo dos investimentos (nil = UTC)
 	closeDays    int            // dias entre o fechamento e o vencimento da fatura, quando o banco não informa
+	fixedBills   FixedBillsFunc // opcional: contas fixas do cartão a prever nas faturas futuras
 	mu           sync.Mutex
 	cfgMu        sync.RWMutex
+}
+
+// FixedBillsFunc devolve as contas fixas do cartão e as cobranças reais delas (Insights.FixedCardBills).
+type FixedBillsFunc func(ctx context.Context, today time.Time) ([]domain.FixedCardBill, []domain.CardCharge, error)
+
+// SetFixedBills liga a previsão das contas fixas do cartão nas faturas futuras. Sem ela, só as parcelas são previstas.
+func (s *SyncOpenFinance) SetFixedBills(f FixedBillsFunc) {
+	s.cfgMu.Lock()
+	s.fixedBills = f
+	s.cfgMu.Unlock()
 }
 
 // SetCardCloseDays define quantos dias antes do vencimento a fatura fecha (quando o banco não informa o fechamento).
@@ -56,7 +67,7 @@ func (s *SyncOpenFinance) SetCardCloseDays(days int) {
 // RecomputeCardBills recalcula o mês da fatura das compras no cartão (depois de mudar o fechamento, por exemplo).
 func (s *SyncOpenFinance) RecomputeCardBills(ctx context.Context) error {
 	s.cfgMu.RLock()
-	days := s.closeDays
+	days, fixedBills := s.closeDays, s.fixedBills
 	s.cfgMu.RUnlock()
 	if days == 0 {
 		days = domain.DefaultCardCloseDaysBeforeDue
@@ -76,7 +87,15 @@ func (s *SyncOpenFinance) RecomputeCardBills(ctx context.Context) error {
 		s.logger.Info("cobranças estornadas na mesma fatura escondidas", "count", n)
 	}
 	today := s.today()
-	forecasts, adjustments, err := s.repo.RebuildCardForecasts(ctx, days, time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC))
+	day := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC)
+	var fixed []domain.FixedCardBill
+	var real []domain.CardCharge
+	if fixedBills != nil {
+		if fixed, real, err = fixedBills(ctx, day); err != nil {
+			return err
+		}
+	}
+	forecasts, adjustments, err := s.repo.RebuildCardForecasts(ctx, days, day, fixed, real)
 	if err != nil {
 		return err
 	}

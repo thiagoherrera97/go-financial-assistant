@@ -62,7 +62,10 @@ func (r *LedgerRepo) SaveCardBills(ctx context.Context, accountID uuid.UUID, bil
 //     (reais + previstas) vira um lançamento "não detalhado no Open Finance".
 //
 // Tudo o que o app criou antes é apagado e recriado; o que veio do banco não é tocado.
-func (r *LedgerRepo) RebuildCardForecasts(ctx context.Context, closeDaysBefore int, today time.Time) (forecasts, adjustments int, err error) {
+//
+// fixed são as contas fixas do cartão (planning.CardFixedBills) e real as cobranças reais delas: cada uma é prevista nas
+// faturas futuras até o horizonte do cartão (domain.ForecastFixedBills), com external_id "finassist:fixed:...".
+func (r *LedgerRepo) RebuildCardForecasts(ctx context.Context, closeDaysBefore int, today time.Time, fixed []domain.FixedCardBill, real []domain.CardCharge) (forecasts, adjustments int, err error) {
 	tx, err := r.db.Pool.Begin(ctx)
 	if err != nil {
 		return 0, 0, fmt.Errorf("erro ao iniciar transação: %w", err)
@@ -86,7 +89,7 @@ func (r *LedgerRepo) RebuildCardForecasts(ctx context.Context, closeDaysBefore i
 		return 0, 0, fmt.Errorf("erro ao apagar previsões antigas: %w", err)
 	}
 
-	dueDay, horizon, err := cardHorizons(ctx, tx, closeDaysBefore, today)
+	dueDay, closeDays, horizon, err := cardHorizons(ctx, tx, closeDaysBefore, today)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -99,6 +102,13 @@ func (r *LedgerRepo) RebuildCardForecasts(ctx context.Context, closeDaysBefore i
 		desc := f.Description()
 		raw := "[previsto pelo FinAssist: a parcela ainda não chegou do banco]"
 		if err := insertSynthetic(ctx, tx, desc, f.Category, f.Amount, domain.PaymentStatusPending, raw, f.BillDue, f.AccountID, forecastPrefix+f.Key); err != nil {
+			return 0, 0, err
+		}
+		forecasts++
+	}
+	for _, f := range domain.ForecastFixedBills(fixed, real, dueDay, closeDays, horizon, today) {
+		raw := "[previsto pelo FinAssist: conta fixa que ainda não chegou do banco]"
+		if err := insertSyntheticOn(ctx, tx, f.Label, domain.Category(f.Category), f.Amount, domain.PaymentStatusPending, raw, f.Date, f.BillDue, f.AccountID, f.ExternalID()); err != nil {
 			return 0, 0, err
 		}
 		forecasts++
@@ -141,7 +151,7 @@ func (r *LedgerRepo) RebuildCardForecasts(ctx context.Context, closeDaysBefore i
 // cardHorizons dá, por cartão com vencimento conhecido, o dia do vencimento e até onde prever: a fatura que vence daqui a
 // domain.CardForecastMonthsAhead meses, para dar para planejar. Cartão parado (sem lançamento real na fatura aberta nem
 // na última fechada) não ganha parcela prevista.
-func cardHorizons(ctx context.Context, tx pgx.Tx, closeDaysBefore int, today time.Time) (map[uuid.UUID]int, map[uuid.UUID]time.Time, error) {
+func cardHorizons(ctx context.Context, tx pgx.Tx, closeDaysBefore int, today time.Time) (dueDay, closeDays map[uuid.UUID]int, horizon map[uuid.UUID]time.Time, err error) {
 	rows, err := tx.Query(ctx, `
 		SELECT a.id, EXTRACT(DAY FROM a.due_date)::int,
 		       CASE WHEN a.close_date IS NOT NULL AND a.close_date < a.due_date THEN (a.due_date - a.close_date) END,
@@ -149,17 +159,17 @@ func cardHorizons(ctx context.Context, tx pgx.Tx, closeDaysBefore int, today tim
 		FROM accounts a WHERE a.type = 'CREDIT' AND a.due_date IS NOT NULL
 	`)
 	if err != nil {
-		return nil, nil, fmt.Errorf("erro ao ler cartões: %w", err)
+		return nil, nil, nil, fmt.Errorf("erro ao ler cartões: %w", err)
 	}
 	defer rows.Close()
-	dueDay, horizon := map[uuid.UUID]int{}, map[uuid.UUID]time.Time{}
+	dueDay, closeDays, horizon = map[uuid.UUID]int{}, map[uuid.UUID]int{}, map[uuid.UUID]time.Time{}
 	for rows.Next() {
 		var id uuid.UUID
 		var day int
 		var bankClose *int
 		var lastReal *time.Time
 		if err := rows.Scan(&id, &day, &bankClose, &lastReal); err != nil {
-			return nil, nil, fmt.Errorf("erro ao ler cartão: %w", err)
+			return nil, nil, nil, fmt.Errorf("erro ao ler cartão: %w", err)
 		}
 		days := closeDaysBefore
 		if bankClose != nil && *bankClose > 0 && *bankClose < 28 {
@@ -172,9 +182,9 @@ func cardHorizons(ctx context.Context, tx pgx.Tx, closeDaysBefore int, today tim
 		if domain.MonthsBetween(*lastReal, open) > 1 {
 			continue // nada real desde antes da última fatura fechada: o cartão parou
 		}
-		dueDay[id], horizon[id] = day, domain.CardForecastHorizon(today, day)
+		dueDay[id], closeDays[id], horizon[id] = day, days, domain.CardForecastHorizon(today, day)
 	}
-	return dueDay, horizon, rows.Err()
+	return dueDay, closeDays, horizon, rows.Err()
 }
 
 // displacedDays: parcela com fatura mais de 70 dias depois do dia em que o banco a datou está deslocada (o normal é o
@@ -270,6 +280,11 @@ func insertBillGaps(ctx context.Context, tx pgx.Tx) (int, error) {
 // insertSynthetic grava um lançamento criado pelo app num cartão: compra avulsa no crédito, pagamento com a fatura já
 // definida (bill_due_date) e o external_id que o identifica como sintético.
 func insertSynthetic(ctx context.Context, tx pgx.Tx, desc string, category domain.Category, amount float64, status domain.PaymentStatus, raw string, billDue time.Time, account uuid.UUID, externalID string) error {
+	return insertSyntheticOn(ctx, tx, desc, category, amount, status, raw, billDue, billDue, account, externalID)
+}
+
+// insertSyntheticOn é insertSynthetic com o dia do lançamento (date) separado do vencimento da fatura (billDue).
+func insertSyntheticOn(ctx context.Context, tx pgx.Tx, desc string, category domain.Category, amount float64, status domain.PaymentStatus, raw string, date, billDue time.Time, account uuid.UUID, externalID string) error {
 	var p *domain.Purchase
 	var err error
 	if amount < 0 { // crédito da fatura: entra como estorno
@@ -289,8 +304,8 @@ func insertSynthetic(ctx context.Context, tx pgx.Tx, desc string, category domai
 	}
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO payments (id, purchase_id, amount, status, due_date, bill_due_date, paid_at, external_id, account_id, created_at)
-		VALUES ($1, $2, $3, $4, $5, $5, $6, $7, $8, NOW())
-	`, uuid.New(), p.ID, amount, status, billDue, paidAt, externalID, account); err != nil {
+		VALUES ($1, $2, $3, $4, $5, $9, $6, $7, $8, NOW())
+	`, uuid.New(), p.ID, amount, status, date, paidAt, externalID, account, billDue); err != nil {
 		return fmt.Errorf("erro ao salvar lançamento do cartão: %w", err)
 	}
 	return nil

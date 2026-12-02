@@ -33,7 +33,7 @@ func TestCardBillsAndLines(t *testing.T) {
 	if err := repo.SaveCardBills(ctx, card, []ports.ExternalBill{{ID: "cbv-bill-nov", DueDate: due, Total: 150}, {ID: "cbv-bill-jan", DueDate: jan, Total: 0}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := repo.RebuildCardForecasts(ctx, 6, time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC)); err != nil {
+	if _, _, err := repo.RebuildCardForecasts(ctx, 6, time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC), nil, nil); err != nil {
 		t.Fatal(err)
 	}
 

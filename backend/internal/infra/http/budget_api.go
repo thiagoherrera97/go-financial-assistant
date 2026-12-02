@@ -1,6 +1,7 @@
 package httpserver
 
 import (
+	"context"
 	"net/http"
 	"regexp"
 	"slices"
@@ -114,6 +115,11 @@ func (a *api) writeProjection(w http.ResponseWriter, p planning.Projection) {
 	})
 }
 
+// forecastRebuilder refaz a fatura das compras e as previsões do cartão (openfinance.SyncOpenFinance).
+type forecastRebuilder interface {
+	RecomputeCardBills(ctx context.Context) error
+}
+
 var ruleKeyRE = regexp.MustCompile(`^[a-zà-ÿ ]{1,120}$`)
 
 // setExpenseRule corrige à mão se uma conta é fixa ou variável; "AUTO" volta à detecção automática.
@@ -142,6 +148,12 @@ func (a *api) setExpenseRule(w http.ResponseWriter, r *http.Request) {
 	if err := a.reader.SetExpenseRule(r.Context(), body.Key, class); err != nil {
 		a.fail(w, "regra de despesa", err)
 		return
+	}
+	// A conta fixa do cartão entra ou sai da fatura prevista na hora, sem esperar a próxima sincronização.
+	if rb, ok := a.syncer.(forecastRebuilder); ok {
+		if err := rb.RecomputeCardBills(r.Context()); err != nil {
+			a.logger.Error("previsões do cartão não refeitas depois da regra de despesa", "error", err)
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }

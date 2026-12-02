@@ -143,6 +143,9 @@ func (f *fakeReader) KnownInstallments(_ context.Context, from, to time.Time) (m
 func (f *fakeReader) ExpenseRules(context.Context) (map[string]domain.ExpenseClass, error) {
 	return f.rules, f.err
 }
+func (f *fakeReader) CardCharges(context.Context, time.Time) ([]domain.CardCharge, map[string]time.Time, error) {
+	return nil, nil, f.err
+}
 func (f *fakeReader) SetExpenseRule(_ context.Context, key string, class domain.ExpenseClass) error {
 	f.ruleKey, f.ruleClass = key, class
 	return f.err

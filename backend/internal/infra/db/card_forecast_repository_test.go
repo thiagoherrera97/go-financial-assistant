@@ -41,7 +41,7 @@ func TestRebuildCardForecasts(t *testing.T) {
 	}
 
 	// Hoje 20/11: prevê até a fatura de 10/02 (3 meses à frente): 4/10 (nov), 5/10 (dez), 6/10 (jan) e 7/10 (fev).
-	f, adj, err := repo.RebuildCardForecasts(ctx, 6, day("2026-11-20"))
+	f, adj, err := repo.RebuildCardForecasts(ctx, 6, day("2026-11-20"), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +152,7 @@ func TestRebuildCardForecasts(t *testing.T) {
 	}
 
 	// Refazer não duplica; quando a parcela real chega, a prevista some e o ajuste diminui.
-	if _, _, err := repo.RebuildCardForecasts(ctx, 6, day("2026-11-20")); err != nil {
+	if _, _, err := repo.RebuildCardForecasts(ctx, 6, day("2026-11-20"), nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if n := len(read()); n != 5 {
@@ -172,7 +172,7 @@ func TestRebuildCardForecasts(t *testing.T) {
 	if _, err := repo.RecomputeCardBills(ctx, 6); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := repo.RebuildCardForecasts(ctx, 6, day("2026-11-20")); err != nil {
+	if _, _, err := repo.RebuildCardForecasts(ctx, 6, day("2026-11-20"), nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if got := essentialOf(`pay.external_id = 'fc-t3'`); len(got) != 1 || !got[0] {
@@ -196,7 +196,7 @@ func TestRebuildCardForecasts(t *testing.T) {
 	if err := repo.SaveCardBills(ctx, card, []ports.ExternalBill{{ID: "fc-bill-out", DueDate: day("2026-10-10"), Total: 600}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := repo.RebuildCardForecasts(ctx, 6, day("2026-11-20")); err != nil {
+	if _, _, err := repo.RebuildCardForecasts(ctx, 6, day("2026-11-20"), nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	var octDesc string
@@ -234,7 +234,7 @@ func TestRebuildCardForecasts_IdleCardGetsNoForecast(t *testing.T) {
 	if _, err := repo.RecomputeCardBills(ctx, 6); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := repo.RebuildCardForecasts(ctx, 6, day("2026-11-20")); err != nil {
+	if _, _, err := repo.RebuildCardForecasts(ctx, 6, day("2026-11-20"), nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	var n int
@@ -281,7 +281,7 @@ func TestRebuildCardForecasts_ReplacedInstallmentsAreHidden(t *testing.T) {
 	}
 
 	for range 2 { // refazer não muda nada
-		_, adj, err := repo.RebuildCardForecasts(ctx, 6, day("2026-11-20"))
+		_, adj, err := repo.RebuildCardForecasts(ctx, 6, day("2026-11-20"), nil, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -350,7 +350,7 @@ func TestRebuildCardForecasts_ReplacedInstallmentsAreHidden(t *testing.T) {
 	if _, err := pg.Pool.Exec(ctx, `DELETE FROM purchases WHERE description = 'fc-r Mercado'`); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := repo.RebuildCardForecasts(ctx, 6, day("2026-11-25")); err != nil {
+	if _, _, err := repo.RebuildCardForecasts(ctx, 6, day("2026-11-25"), nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	var n int
@@ -361,7 +361,7 @@ func TestRebuildCardForecasts_ReplacedInstallmentsAreHidden(t *testing.T) {
 		t.Errorf("mês já marcado não deveria ser relançado, got %d", n)
 	}
 	// Chegou 06/12: entra dezembro, e a marca avança.
-	if _, _, err := repo.RebuildCardForecasts(ctx, 6, day("2026-12-06")); err != nil {
+	if _, _, err := repo.RebuildCardForecasts(ctx, 6, day("2026-12-06"), nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := pg.Pool.QueryRow(ctx, `SELECT COUNT(*) FROM purchases p JOIN payments pay ON pay.purchase_id = p.id

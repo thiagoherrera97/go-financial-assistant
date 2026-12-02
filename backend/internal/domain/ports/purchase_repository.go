@@ -76,9 +76,9 @@ type ExternalStore interface {
 	RecomputeCardBills(ctx context.Context, closeDaysBefore int) (int64, error)
 	// SaveCardBills grava as faturas fechadas do cartão (accountID interno) informadas pelo banco.
 	SaveCardBills(ctx context.Context, accountID uuid.UUID, bills []ExternalBill) error
-	// RebuildCardForecasts refaz as parcelas previstas (até a fatura aberta em today) e o ajuste "não detalhado" das
-	// faturas fechadas. Devolve quantas previstas e quantos ajustes criou.
-	RebuildCardForecasts(ctx context.Context, closeDaysBefore int, today time.Time) (forecasts, adjustments int, err error)
+	// RebuildCardForecasts refaz as parcelas previstas, as contas fixas previstas (fixed, com as cobranças reais delas em
+	// real) e o ajuste "não detalhado" das faturas fechadas. Devolve quantas previstas e quantos ajustes criou.
+	RebuildCardForecasts(ctx context.Context, closeDaysBefore int, today time.Time, fixed []domain.FixedCardBill, real []domain.CardCharge) (forecasts, adjustments int, err error)
 	// ReclassifyOwnMoves trata como dinheiro seu mudando de lugar a caixinha (vira aplicação e resgate) e o pagamento, por
 	// uma conta, da fatura de um cartão seu (cancelado); e devolve ao gasto o pagamento que o banco classificou como
 	// aplicação ("Pagamento com Pix ... FIDC"). Devolve quantos de cada.

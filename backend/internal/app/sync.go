@@ -17,6 +17,7 @@ func (a *app) startSync() error {
 	a.syncer.SetLogoFetcher(logo.New())
 	a.syncer.SetCategoryMapping(pluggy.ExactExpenseCategories())
 	a.syncer.SetLocation(a.cfg.DigestLocation)
+	a.syncer.SetFixedBills(a.insights.FixedCardBills)
 	a.subcategories = db.NewDashboardRepo(a.db)
 	go a.runSync(client, a.onChange())
 	return nil
