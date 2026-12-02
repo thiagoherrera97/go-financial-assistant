@@ -149,11 +149,15 @@ func (a *api) setExpenseRule(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, "regra de despesa", err)
 		return
 	}
-	// A conta fixa do cartão entra ou sai da fatura prevista na hora, sem esperar a próxima sincronização.
+	// A conta fixa do cartão entra ou sai da fatura prevista sem esperar a próxima sincronização. Em segundo plano: refazer
+	// as faturas leva segundos, e o botão na tela (no celular, sobretudo) não pode ficar esse tempo parado.
 	if rb, ok := a.syncer.(forecastRebuilder); ok {
-		if err := rb.RecomputeCardBills(r.Context()); err != nil {
-			a.logger.Error("previsões do cartão não refeitas depois da regra de despesa", "error", err)
-		}
+		ctx := context.WithoutCancel(r.Context())
+		go func() {
+			if err := rb.RecomputeCardBills(ctx); err != nil {
+				a.logger.Error("previsões do cartão não refeitas depois da regra de despesa", "error", err)
+			}
+		}()
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
