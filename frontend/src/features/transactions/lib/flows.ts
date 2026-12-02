@@ -64,15 +64,25 @@ export function cleanPayee(description: string): string {
     .trim()
 }
 
-const INSTALLMENT = /\b(\d{1,3})\s*\/\s*(\d{1,3})\b/
+// Na nota, "N/T" escrito pela pessoa ("Roupa 1/4"), mas não uma data completa ("10/12/2026").
+const NOTE_INSTALLMENT = /\b(\d{1,3})\s*\/\s*(\d{1,3})\b(?!\s*\/\s*\d)/
+// Na descrição, só o formato que o banco usa para parcela e que o backend reconhece: "(N/T)" ou "parc N/T". Uma data
+// solta ("DEBITO 04/11 MERCADO") não conta.
+const DESCRIPTION_INSTALLMENT = /\(\s*(\d{1,3})\s*\/\s*(\d{1,3})\s*\)|parc[a-z.]*\s*(\d{1,3})\s*\/\s*(\d{1,3})/i
 
-/** "N/T" (1 ≤ N ≤ T ≤ 120) em text: a parcela N de T. */
-function installmentIn(text: string): { n: number; t: number; match: string } | null {
-  const m = INSTALLMENT.exec(text)
+/** "N/T" (1 ≤ N ≤ T ≤ 120) em text: a parcela N de T e o trecho que a escreve. */
+function installmentIn(text: string, pattern: RegExp): { n: number; t: number; match: string } | null {
+  const m = pattern.exec(text)
   if (!m) return null
-  const n = Number(m[1])
-  const t = Number(m[2])
+  const n = Number(m[1] ?? m[3])
+  const t = Number(m[2] ?? m[4])
   return n >= 1 && n <= t && t <= 120 ? { n, t, match: m[0] } : null
+}
+
+/** Se a transação pode virar recorrência. Cartão de crédito não: as parcelas o banco já manda (e o app prevê), e o
+ * reconhecimento dos meses pagos só olha as contas correntes, então a recorrência nunca contaria como paga. */
+export function canMakeRecurring(t: Pick<Transaction, 'paymentMethod' | 'installmentNumber'>): boolean {
+  return t.paymentMethod !== 'CREDIT_CARD' && t.installmentNumber == null
 }
 
 /** O formulário de recorrência montado a partir de uma transação que já aconteceu. Com "N/T" na nota (ou na descrição),
@@ -82,9 +92,11 @@ export function transactionToFlowForm(
 ): FlowForm {
   const isIn = t.kind === 'INCOME' || (t.kind === 'TRANSFER' && t.transferDirection === 'IN')
   const month = t.date.slice(0, 7)
-  const payee = cleanPayee(t.description)
-  const fromNote = installmentIn(t.note)
-  const part = fromNote ?? installmentIn(t.description)
+  const fromNote = installmentIn(t.note, NOTE_INSTALLMENT)
+  const fromDescription = fromNote ? null : installmentIn(t.description, DESCRIPTION_INSTALLMENT)
+  const part = fromNote ?? fromDescription
+  // O "N/T" da descrição muda todo mês ("PARC 02/05", "PARC 03/05"): fora do nome no extrato, senão só o 1º mês casa.
+  const payee = cleanPayee(fromDescription ? t.description.replace(fromDescription.match, ' ') : t.description)
   const note = fromNote ? t.note.replace(fromNote.match, '') : t.note
   const name = (note.replace(/\s+/g, ' ').trim() || payee).slice(0, 60)
   return {

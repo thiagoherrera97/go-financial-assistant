@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanPayee, emptyFlowForm, flowRule, toFlowInput, transactionToFlowForm } from './flows'
+import { canMakeRecurring, cleanPayee, emptyFlowForm, flowRule, toFlowInput, transactionToFlowForm } from './flows'
 
 describe('toFlowInput', () => {
   it('monta a ajuda que cresce até um teto', () => {
@@ -56,5 +56,35 @@ describe('cleanPayee', () => {
     expect(cleanPayee('PIX RECEBIDO   12345678 FULANO DE TAL')).toBe('FULANO DE TAL')
     expect(cleanPayee('Transferência enviada Ciclano')).toBe('Ciclano')
     expect(cleanPayee('Mercado Bom Preço')).toBe('Mercado Bom Preço')
+  })
+})
+
+describe('canMakeRecurring', () => {
+  const base = { paymentMethod: 'PIX', installmentNumber: undefined }
+  it('Pix e débito em conta podem', () => {
+    expect(canMakeRecurring(base)).toBe(true)
+    expect(canMakeRecurring({ ...base, paymentMethod: 'DEBIT_CARD' })).toBe(true)
+  })
+  it('cartão de crédito não pode: o banco manda as parcelas e o app só reconhece contas correntes', () => {
+    expect(canMakeRecurring({ ...base, paymentMethod: 'CREDIT_CARD' })).toBe(false)
+  })
+  it('parcela lançada pelo app não pode', () => {
+    expect(canMakeRecurring({ ...base, installmentNumber: 2 })).toBe(false)
+  })
+})
+
+describe('transactionToFlowForm: datas e parcela na descrição', () => {
+  const t = { date: '2026-11-04', description: 'Pix enviado Fulano', note: '', amount: -50, kind: 'EXPENSE' as const }
+  it('data completa na nota não é parcela', () => {
+    expect(transactionToFlowForm({ ...t, note: 'Pago 10/12/2026' })).toMatchObject({ installments: '', startMonth: '2026-11' })
+  })
+  it('data na descrição não é parcela; só "(N/T)" ou "parc N/T"', () => {
+    expect(transactionToFlowForm({ ...t, description: 'DEBITO 04/11 MERCADO' })).toMatchObject({ installments: '', startMonth: '2026-11' })
+  })
+  it('parc N/T na descrição sai do nome no extrato e do nome', () => {
+    expect(transactionToFlowForm({ ...t, description: 'FINANCIAMENTO PARC 02/05' })).toMatchObject({
+      installments: '5', startMonth: '2026-10', payeeMatch: 'FINANCIAMENTO', name: 'FINANCIAMENTO',
+    })
+    expect(transactionToFlowForm({ ...t, description: 'CURSO X (3/6)' })).toMatchObject({ installments: '6', payeeMatch: 'CURSO X' })
   })
 })

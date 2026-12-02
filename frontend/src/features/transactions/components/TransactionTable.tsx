@@ -6,7 +6,7 @@ import { ClassificationEditor } from './ClassificationEditor'
 import { EssentialBadge } from './EssentialBadge'
 import { Repeat } from 'lucide-react'
 import { useRecurringDraft } from '../lib/recurringDraft'
-import { transactionToFlowForm } from '../lib/flows'
+import { canMakeRecurring, transactionToFlowForm } from '../lib/flows'
 import type { Transaction } from '../api'
 
 const categoryText = (t: Transaction) => (t.subcategoryLabel ? `${t.categoryLabel} › ${t.subcategoryLabel}` : t.categoryLabel)
@@ -77,8 +77,8 @@ export function TransactionTable({ items, hideCategory = false }: { items: Trans
                     <NoteEditor key={`${t.id}:${t.note}`} id={t.id} note={t.note} />
                     <ClassificationEditor key={`${t.id}:${t.category}:${t.subcategory}`} tx={t} />
                     {t.source === 'MANUAL' && t.type === 'SINGLE' && <DeleteManual id={t.id} />}
-                    {/* Parcela de cartão fica de fora: o banco já manda as próximas. */}
-                    {recurring && t.installmentNumber == null && (
+                    {/* Cartão de crédito fica de fora: o banco já manda as parcelas e o app só reconhece contas correntes. */}
+                    {recurring && canMakeRecurring(t) && (
                       <button type="button" className="tx-note-btn" onClick={() => recurring.setDraft(transactionToFlowForm(t))}>
                         <Repeat size={13} aria-hidden="true" /> tornar recorrente
                       </button>
