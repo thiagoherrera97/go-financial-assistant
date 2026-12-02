@@ -4,12 +4,16 @@ import { DeleteManual } from './DeleteManual'
 import { NoteEditor } from '../../../shared/components/NoteEditor'
 import { ClassificationEditor } from './ClassificationEditor'
 import { EssentialBadge } from './EssentialBadge'
+import { Repeat } from 'lucide-react'
+import { useRecurringDraft } from '../lib/recurringDraft'
+import { transactionToFlowForm } from '../lib/flows'
 import type { Transaction } from '../api'
 
 const categoryText = (t: Transaction) => (t.subcategoryLabel ? `${t.categoryLabel} › ${t.subcategoryLabel}` : t.categoryLabel)
 
 /** Tabela de lançamentos: data, descrição e valor primeiro. Em cards estreitas categoria e conta descem para baixo da descrição. */
 export function TransactionTable({ items, hideCategory = false }: { items: Transaction[]; hideCategory?: boolean }) {
+  const recurring = useRecurringDraft()
   return (
     <div className="table-scroll">
       <table className="data tx">
@@ -73,6 +77,12 @@ export function TransactionTable({ items, hideCategory = false }: { items: Trans
                     <NoteEditor key={`${t.id}:${t.note}`} id={t.id} note={t.note} />
                     <ClassificationEditor key={`${t.id}:${t.category}:${t.subcategory}`} tx={t} />
                     {t.source === 'MANUAL' && t.type === 'SINGLE' && <DeleteManual id={t.id} />}
+                    {/* Parcela de cartão fica de fora: o banco já manda as próximas. */}
+                    {recurring && t.installmentNumber == null && (
+                      <button type="button" className="tx-note-btn" onClick={() => recurring.setDraft(transactionToFlowForm(t))}>
+                        <Repeat size={13} aria-hidden="true" /> tornar recorrente
+                      </button>
+                    )}
                   </span>
                 </td>
                 <td className={`amount amount-${a.tone}`}>

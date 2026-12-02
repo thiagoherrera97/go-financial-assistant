@@ -18,6 +18,7 @@ import type { TransactionGroup } from './api'
 import type { ExpectedIncome } from '../../shared/api/expectedIncome'
 import { Pager } from '../../shared/components/Pager'
 import { RecurringCard } from './components/RecurringCard'
+import { RecurringDraftProvider } from './components/RecurringDraft'
 import { signTone } from '../../shared/lib/tone'
 import { useSubcategoryCatalog } from '../../shared/api/subcategories'
 
@@ -61,7 +62,7 @@ export default function Transactions() {
   )
 
   return (
-    <>
+    <RecurringDraftProvider>
       {/* Para lançar o que o banco ainda não mandou, o botão fixo "Lançar" do canto já está em toda tela. */}
       <h1 className="page-title">Transações{month ? ` de ${formatMonthTitle(month)}` : ''}</h1>
 
@@ -115,7 +116,7 @@ export default function Transactions() {
 
       {/* Cadastro do que se repete todo mês: alimenta o "a receber" e o "a pagar" acima. */}
       <RecurringCard />
-    </>
+    </RecurringDraftProvider>
   )
 }
 

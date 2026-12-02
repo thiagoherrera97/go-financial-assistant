@@ -1,9 +1,10 @@
 import './RecurringCard.css'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowDownLeft, ArrowUpRight, CircleCheck, Clock, Pencil, Plus, Trash2 } from 'lucide-react'
 import { formatBRL, shortDay } from '../../../shared/lib/format'
 import { createFlow, deleteFlow, updateFlow, useRecurringFlows, type FlowInput, type RecurringFlow } from '../api'
+import { useRecurringDraft } from '../lib/recurringDraft'
 import { emptyFlowForm, flowRule, flowToForm, toFlowInput, type FlowForm } from '../lib/flows'
 
 /** Entradas e saídas que se repetem todo mês fora o salário (aluguel, seguro, financiamento, Pix da família). Alimentam o
@@ -13,12 +14,21 @@ export function RecurringCard() {
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState<RecurringFlow | 'in' | 'out' | null>(null)
   const [startMonth, setStartMonth] = useState('')
+  // Rascunho vindo do "tornar recorrente" de uma transação: abre o formulário novo já preenchido e rola até ele.
+  const recurring = useRecurringDraft()
+  const draft = recurring?.draft ?? null
+  const clearDraft = () => recurring?.setDraft(null)
+  const sectionRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (draft) sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [draft])
   const refresh = () =>
     Promise.all(['recurring-flows', 'debts', 'expected-income', 'expected-expenses'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })))
   const save = useMutation({
-    mutationFn: (input: FlowInput) => (editing && typeof editing === 'object' ? updateFlow(editing.id, input) : createFlow(input)),
+    mutationFn: (input: FlowInput) => (!draft && editing && typeof editing === 'object' ? updateFlow(editing.id, input) : createFlow(input)),
     onSuccess: () => {
       setEditing(null)
+      clearDraft()
       refresh()
     },
   })
@@ -28,6 +38,7 @@ export function RecurringCard() {
     const now = new Date()
     setStartMonth(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`)
     save.reset()
+    clearDraft()
     setEditing(kind)
   }
   const fmt = formatBRL
@@ -43,7 +54,7 @@ export function RecurringCard() {
         {list.length === 0 && <p className="tile-note">Nenhuma cadastrada.</p>}
         <ul className="rec-flow-list">
           {list.map((f) =>
-            typeof editing === 'object' && editing?.id === f.id ? (
+            !draft && typeof editing === 'object' && editing?.id === f.id ? (
               <li key={f.id}>
                 <FlowFormView initial={flowToForm(f)} editing busy={save.isPending} serverError={save.error?.message ?? null}
                   onSubmit={(i) => save.mutate(i)} onCancel={() => setEditing(null)} />
@@ -71,7 +82,7 @@ export function RecurringCard() {
                   {fmt(f.active ? f.thisMonth : f.nextAmount)}
                 </span>
                 <span className="rec-actions">
-                  <button type="button" className="btn btn-icon" aria-label={`Editar ${f.name}`} onClick={() => { save.reset(); setEditing(f) }}>
+                  <button type="button" className="btn btn-icon" aria-label={`Editar ${f.name}`} onClick={() => { save.reset(); clearDraft(); setEditing(f) }}>
                     <Pencil size={16} />
                   </button>
                   <button type="button" className="btn btn-icon" aria-label={`Apagar ${f.name}`} disabled={remove.isPending}
@@ -83,9 +94,10 @@ export function RecurringCard() {
             ),
           )}
         </ul>
-        {editing === (isIn ? 'in' : 'out') ? (
-          <FlowFormView initial={emptyFlowForm(isIn, startMonth)} editing={false} busy={save.isPending} serverError={save.error?.message ?? null}
-            onSubmit={(i) => save.mutate(i)} onCancel={() => setEditing(null)} />
+        {(draft ? draft.in === isIn : editing === (isIn ? 'in' : 'out')) ? (
+          <FlowFormView key={draft ? `draft-${recurring?.draftKey}` : 'new'} initial={draft ?? emptyFlowForm(isIn, startMonth)} editing={false}
+            busy={save.isPending} serverError={save.error?.message ?? null}
+            onSubmit={(i) => save.mutate(i)} onCancel={() => { setEditing(null); clearDraft() }} />
         ) : (
           <button type="button" className="btn" onClick={() => open(isIn ? 'in' : 'out')}>
             <Plus size={16} aria-hidden /> {isIn ? 'Nova entrada' : 'Nova saída'}
@@ -96,7 +108,7 @@ export function RecurringCard() {
   }
 
   return (
-    <section className="rec-card" aria-labelledby="rec-flows-title">
+    <section ref={sectionRef} className="rec-card" aria-labelledby="rec-flows-title">
       <div className="rec-head">
         <h2 id="rec-flows-title">Recorrências</h2>
         <p className="tile-note">
