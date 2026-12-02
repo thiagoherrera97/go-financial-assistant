@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { request } from './request'
 
 export interface ExpectedIncome {
-  source: 'SALARY' | 'RECURRING'
+  source: 'SALARY' | 'RECURRING' | 'FIXED_CARD'
   label: string
   /** AAAA-MM-DD em que deve cair. */
   date: string

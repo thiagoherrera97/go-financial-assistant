@@ -24,6 +24,9 @@ func (cycleReader) ExpenseKeyMonths(context.Context, time.Time, time.Time) ([]do
 func (cycleReader) ExpenseRules(context.Context) (map[string]domain.ExpenseClass, error) {
 	return nil, nil
 }
+func (cycleReader) CardCharges(context.Context, time.Time) ([]domain.CardCharge, map[string]time.Time, error) {
+	return nil, nil, nil
+}
 func (r cycleReader) SalaryCredits(_ context.Context, from, to time.Time) ([]domain.SalaryCredit, error) {
 	var out []domain.SalaryCredit
 	for _, c := range r.credits {
