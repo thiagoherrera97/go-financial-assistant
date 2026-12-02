@@ -10,9 +10,13 @@ import (
 	"github.com/MarcosAAlbanoJunior/go-financial-assistant/internal/domain"
 )
 
+// budgetKey é a expenseKey com " parcelado" nas parcelas: um parcelamento e a conta mensal com o mesmo nome no extrato
+// ("CONTA X (3/18)" e "CONTA X") são contas diferentes, senão a mensal herda a classe "parcelada" e nunca vira fixa.
+const budgetKey = `(` + expenseKey + ` || CASE WHEN ` + isInstallment + ` THEN ' parcelado' ELSE '' END)`
+
 func (r *BudgetRepo) ExpenseKeyMonths(ctx context.Context, from, to time.Time) ([]domain.ExpenseKeyMonth, error) {
 	query := `
-		SELECT ` + expenseKey + ` AS key,
+		SELECT ` + budgetKey + ` AS key,
 		       (ARRAY_AGG(` + cleanDescription + ` ORDER BY pay.created_at DESC))[1] AS label,
 		       (ARRAY_AGG(p.category ORDER BY pay.created_at DESC))[1] AS category,
 		       ` + paymentMonth + ` AS month,
@@ -26,7 +30,7 @@ func (r *BudgetRepo) ExpenseKeyMonths(ctx context.Context, from, to time.Time) (
 		WHERE p.kind = 'EXPENSE' AND pay.status != 'CANCELLED' AND p.description IS NOT NULL
 		  AND ` + paymentMonth + ` BETWEEN $1::date AND $2::date
 		GROUP BY 1, 4
-		HAVING ` + expenseKey + ` <> ''
+		HAVING ` + budgetKey + ` <> ''
 		ORDER BY 4, 5 DESC
 	`
 	rows, err := r.db.Pool.Query(ctx, query, from, to)

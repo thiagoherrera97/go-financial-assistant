@@ -410,7 +410,7 @@ func TestBudget_ExpenseKeyMonthsAndRules(t *testing.T) {
 	if sub[0].Category != "ENTERTAINMENT" || sub[0].Label != "ZZTeste Assinatura 03/01" {
 		t.Errorf("categoria e descrição de exemplo: %+v", sub[0])
 	}
-	if p := got["zzteste geladeira"]; len(p) != 1 || !p[0].Installment {
+	if p := got["zzteste geladeira parcelado"]; len(p) != 1 || !p[0].Installment {
 		t.Errorf("(2/12) é parcelada: %+v", p)
 	}
 	if len(got["zzteste sal rio"])+len(got["zzteste salario"])+len(got["zzteste cancelada"]) != 0 {
