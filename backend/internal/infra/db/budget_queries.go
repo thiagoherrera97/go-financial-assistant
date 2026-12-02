@@ -177,10 +177,10 @@ func (r *BudgetRepo) SalaryCredits(ctx context.Context, from, to time.Time) ([]d
 
 func (r *BudgetRepo) MonthLines(ctx context.Context, month time.Time) ([]domain.MonthLine, error) {
 	query := `
-		SELECT ` + expenseKey + `, COALESCE(` + cleanDescription + `, ''), p.category, p.kind, COALESCE(p.transfer_direction, ''),
+		SELECT ` + budgetKey + `, COALESCE(` + cleanDescription + `, ''), p.category, p.kind, COALESCE(p.transfer_direction, ''),
 		       pay.amount, pay.status = 'PENDING', COALESCE(a.id::text, ''), COALESCE(a.name, ''),
 		       COALESCE(a.type = 'CREDIT', p.payment_method = 'CREDIT_CARD'),
-		       CASE WHEN pay.external_id LIKE '` + forecastPrefix + `%' THEN 'forecast'
+		       CASE WHEN ` + isForecast + ` THEN 'forecast'
 		            WHEN pay.external_id LIKE '` + billGapPrefix + `%' THEN 'bill' ELSE '' END,
 		       ` + txDate + `::date, COALESCE(pay.note, '')
 		FROM payments pay

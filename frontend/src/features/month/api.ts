@@ -25,7 +25,7 @@ export interface SheetCard {
   total: number
   /** Compras reais menos estornos, por categoria. */
   categories: SheetItem[]
-  /** Parcelas previstas (o banco ainda não mandou). */
+  /** Parcelas e contas fixas previstas (o banco ainda não mandou). */
   forecast: number
   /** Ajuste pelo total da fatura do banco (pode ser negativo). */
   adjustment: number

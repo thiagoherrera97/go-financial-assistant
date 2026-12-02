@@ -4,7 +4,7 @@ import type { MonthSheet, SheetCard } from '../api'
 /** Linhas extras da fatura além das categorias: previstas, ajuste do banco e estornos (só as que existem). */
 export function cardNotes(c: SheetCard): { label: string; amount: number; hint: string }[] {
   const out: { label: string; amount: number; hint: string }[] = []
-  if (c.forecast !== 0) out.push({ label: 'Parcelas previstas', amount: c.forecast, hint: 'O banco ainda não mandou; somem quando a parcela real chega.' })
+  if (c.forecast !== 0) out.push({ label: 'Previstas', amount: c.forecast, hint: 'Parcelas e contas fixas que o banco ainda não mandou; somem quando a cobrança real chega.' })
   if (c.adjustment !== 0)
     out.push({
       label: c.adjustment > 0 ? 'Não detalhado pelo banco' : 'Créditos não detalhados',

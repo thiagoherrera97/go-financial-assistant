@@ -13,7 +13,9 @@ a recorrência contaria em dobro com a fatura) e um botão em toda compra de car
 - Toda cobrança de cartão que o app considera **conta fixa** é prevista sozinha:
   - na **fatura prevista** do cartão, nas faturas futuras dentro do horizonte das parcelas previstas
     (`CardForecastHorizon`, hoje + 3 meses);
-  - em **"a pagar"** de Transações e nos **Essenciais previstos** da Revisão, no ciclo em que ainda não foi cobrada.
+  - nas despesas do ciclo em que a fatura vence (Panorama, planilha do mês), por estar na fatura prevista. *Revisado na
+    revisão final: a primeira versão também listava em "a pagar" e nos Essenciais previstos, o que contava em dobro (ver
+    abaixo).*
 - A previsão some sozinha quando a cobrança real daquele mês chega do banco.
 - Na linha de uma transação de cartão que é conta fixa, "conta fixa · desligar"; desligada, "religar".
 
@@ -54,9 +56,11 @@ meses fechados. Assinatura anual ou trimestral não entra (não daria para preve
 
 ## Por que não conta em dobro
 
-O pagamento da fatura não entra como despesa da conta corrente: as despesas são as cobranças do cartão, uma a uma. Então
-listar a conta fixa em "a pagar" até ela ser cobrada não duplica nada; quando a cobrança real chega, ela vira despesa
-e sai de "a pagar" no mesmo momento.
+O pagamento da fatura não entra como despesa da conta corrente: as despesas são as cobranças do cartão, uma a uma, no
+ciclo em que a fatura delas vence, e isso inclui as linhas previstas pelo app. Por isso a conta fixa prevista **não**
+entra em "a pagar": ela já está nas despesas do ciclo da fatura, e "a pagar" é descontado por cima delas (Panorama,
+sobra da planilha, total dos Essenciais). Quando a cobrança real chega, a previsão daquele mês some da fatura e a real
+toma o lugar dela.
 
 ## "Já foi cobrada" (some a previsão)
 

@@ -123,4 +123,112 @@ func TestExpenseKeyMonths_InstallmentsHaveTheirOwnKey(t *testing.T) {
 	if inst, ok := got["ikconta operadora parcelado"]; !ok || !inst {
 		t.Errorf("parcelamento deveria ter a chave com sufixo: %v", got)
 	}
+
+	// A planilha do mês e a Revisão juntam as linhas às classes pela mesma chave.
+	lines, err := (&BudgetRepo{db: pg}).MonthLines(ctx, day("1998-03-01"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys := map[string]bool{}
+	for _, l := range lines {
+		keys[l.Key] = true
+	}
+	if !keys["ikconta operadora"] || !keys["ikconta operadora parcelado"] {
+		t.Errorf("planilha do mês: %v", keys)
+	}
+	pays, err := (&ReviewRepo{db: pg}).ExpensePayments(ctx, day("1998-03-01"), day("1998-03-01"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys = map[string]bool{}
+	for _, p := range pays {
+		keys[p.Key] = true
+	}
+	if !keys["ikconta operadora"] || !keys["ikconta operadora parcelado"] {
+		t.Errorf("revisão: %v", keys)
+	}
+}
+
+// A conta fixa prevista é uma linha prevista em todo lugar: tracejada na fatura, "prevista" na planilha do mês.
+func TestFixedForecast_IsForecastEverywhere(t *testing.T) {
+	repo, pg := newTestRepo(t)
+	ctx := context.Background()
+	day := func(s string) time.Time { v, _ := time.Parse("2006-01-02", s); return v }
+	due := day("2026-11-10")
+	card, err := repo.UpsertAccount(ctx, ports.ExternalAccount{ID: "fe-test-card", ItemID: "fe-test", Type: "CREDIT", Name: "CARTAO PREV TESTE", Last4: "0003", DueDate: &due})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		pg.Pool.Exec(context.Background(), `DELETE FROM purchases WHERE id IN (SELECT purchase_id FROM payments WHERE account_id = $1)`, card)
+		pg.Pool.Exec(context.Background(), `DELETE FROM accounts WHERE id = $1`, card)
+	})
+	cardExpense(t, repo, pg, card, "fe-t1", "fe-OUTRA COMPRA", 10, day("2026-11-12"))
+	if _, err := repo.RecomputeCardBills(ctx, 6); err != nil {
+		t.Fatal(err)
+	}
+	fixed := []domain.FixedCardBill{{Key: "fe prevista", Label: "fe-PREVISTA", Category: "BILLS", AccountID: card, Amount: 77, Day: 12}}
+	if _, _, err := repo.RebuildCardForecasts(ctx, 6, day("2026-11-20"), fixed, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	lines, err := (&DebtsRepo{db: pg}).CardBillLines(ctx, card, day("2027-01-10"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(lines) != 1 || lines[0].Origin != domain.CardBillOrigin("FORECAST") {
+		t.Fatalf("fatura de janeiro: %+v", lines)
+	}
+
+	month, err := (&BudgetRepo{db: pg}).MonthLines(ctx, day("2027-01-01"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, l := range month {
+		if l.AccountID == card.String() {
+			found = true
+			if l.Synthetic != "forecast" {
+				t.Errorf("planilha: %+v", l)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("previsão fora da planilha de janeiro")
+	}
+}
+
+// O toggle refaz as previsões enquanto a sincronização pode estar refazendo também: as duas têm de terminar bem.
+func TestRebuildCardForecasts_Concurrent(t *testing.T) {
+	repo, pg := newTestRepo(t)
+	ctx := context.Background()
+	day := func(s string) time.Time { v, _ := time.Parse("2006-01-02", s); return v }
+	due := day("2026-11-10")
+	card, err := repo.UpsertAccount(ctx, ports.ExternalAccount{ID: "fc-test-card", ItemID: "fc-test", Type: "CREDIT", Name: "CARTAO CONC TESTE", Last4: "0004", DueDate: &due})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		pg.Pool.Exec(context.Background(), `DELETE FROM purchases WHERE id IN (SELECT purchase_id FROM payments WHERE account_id = $1)`, card)
+		pg.Pool.Exec(context.Background(), `DELETE FROM accounts WHERE id = $1`, card)
+	})
+	cardExpense(t, repo, pg, card, "fc-t1", "fc-OUTRA COMPRA", 10, day("2026-11-12"))
+	if _, err := repo.RecomputeCardBills(ctx, 6); err != nil {
+		t.Fatal(err)
+	}
+	fixed := []domain.FixedCardBill{{Key: "fc conc", Label: "fc-CONC", Category: "BILLS", AccountID: card, Amount: 5, Day: 12}}
+	for round := 0; round < 30; round++ {
+		errs := make(chan error, 4)
+		for range 4 {
+			go func() {
+				_, _, err := repo.RebuildCardForecasts(ctx, 6, day("2026-11-20"), fixed, nil)
+				errs <- err
+			}()
+		}
+		for range 4 {
+			if err := <-errs; err != nil {
+				t.Fatalf("rodada %d: %v", round, err)
+			}
+		}
+	}
 }

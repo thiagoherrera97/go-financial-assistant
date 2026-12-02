@@ -12,7 +12,7 @@ export interface CardBill {
   bankTotal: number | null
   /** Lançamentos do banco, manuais e parcelas trocadas. */
   detailed: number
-  /** Parcelas previstas pelo app (o banco ainda não mandou). */
+  /** Parcelas e contas fixas previstas pelo app (o banco ainda não mandou). */
   forecast: number
   /** Ajuste "não detalhado no Open Finance": o que o banco cobrou e o app não conhece. */
   gap: number

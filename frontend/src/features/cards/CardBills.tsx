@@ -98,7 +98,7 @@ function BillSummary({ bill, card, first }: { bill: CardBill; card: CardWithBill
         <StatTile
           label="Lançamentos no app"
           value={formatBRL(bill.known)}
-          note={bill.forecast !== 0 ? `${bill.count} lançamentos · ${formatBRL(bill.forecast)} em parcelas previstas` : `${bill.count} lançamentos`}
+          note={bill.forecast !== 0 ? `${bill.count} lançamentos · ${formatBRL(bill.forecast)} previstos` : `${bill.count} lançamentos`}
         />
         {closed ? (
           <StatTile

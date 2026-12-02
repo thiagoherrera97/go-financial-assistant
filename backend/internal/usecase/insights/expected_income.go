@@ -12,7 +12,7 @@ import (
 // ExpectedIncome é uma receita que já se sabe que vai cair no ciclo e ainda não chegou do banco: uma parte do salário
 // ou uma entrada recorrente cadastrada. Quando o crédito real chega na sincronização, ela deixa de ser prevista.
 type ExpectedIncome struct {
-	Source string // "SALARY", "RECURRING" ou "FIXED_CARD" (conta fixa do cartão)
+	Source string // "SALARY" ou "RECURRING"
 	Label  string
 	Date   time.Time
 	Amount float64
@@ -60,7 +60,8 @@ func expectedIncomes(salary []domain.SalaryStatus, flows []FlowItem, start, end,
 type ExpectedExpense = ExpectedIncome
 
 // ExpectedExpenses lista as saídas recorrentes previstas do ciclo key que ainda não saíram. Como nas receitas, ciclo
-// encerrado não tem previstas.
+// encerrado não tem previstas. As contas fixas do cartão não entram: já estão previstas na fatura, que conta nas despesas
+// do ciclo em que vence.
 func (i *Insights) ExpectedExpenses(ctx context.Context, key, now time.Time) ([]ExpectedExpense, error) {
 	today := civilDay(now)
 	start, end := i.Cycles().Bounds(key)
@@ -72,11 +73,6 @@ func (i *Insights) ExpectedExpenses(ctx context.Context, key, now time.Time) ([]
 		return nil, err
 	}
 	out := expectedFlows(flows, false, start, end, today)
-	bills, real, err := i.FixedCardBills(ctx, today)
-	if err != nil {
-		return nil, err
-	}
-	out = append(out, expectedFixedBills(bills, real, start, end, today)...)
 	sort.SliceStable(out, func(a, b int) bool { return out[a].Date.Before(out[b].Date) })
 	return out, nil
 }
@@ -113,31 +109,4 @@ func expectedFlows(flows []FlowItem, in bool, start, end, today time.Time) []Exp
 
 func ordinal(n int) string {
 	return [...]string{"", "1ª", "2ª", "3ª", "4ª", "5ª", "6ª"}[min(n, 6)]
-}
-
-// expectedFixedBills: as contas fixas do cartão que caem entre start e end e ainda não foram cobradas (nenhuma cobrança
-// real da conta no ciclo nem a até domain.FixedChargeTolerance dias da data). Só a conta corrente sente a fatura, então
-// elas entram em "a pagar" e nos essenciais, não na previsão do cheque especial.
-func expectedFixedBills(bills []domain.FixedCardBill, real []domain.CardCharge, start, end, today time.Time) []ExpectedIncome {
-	var out []ExpectedIncome
-	for _, b := range bills {
-		chargedInCycle := false
-		for _, c := range real {
-			if c.Key == b.Key && !c.Date.Before(start) && !c.Date.After(end) {
-				chargedInCycle = true
-				break
-			}
-		}
-		if chargedInCycle {
-			continue
-		}
-		for m := MonthStart(start); !m.After(end); m = m.AddDate(0, 1, 0) {
-			date := domain.DebtDueIn(m, b.Day)
-			if date.Before(start) || date.After(end) || domain.ChargedNear(real, b.Key, date) {
-				continue
-			}
-			out = append(out, ExpectedIncome{Source: "FIXED_CARD", Label: b.Label, Date: date, Amount: b.Amount, Late: date.Before(today)})
-		}
-	}
-	return out
 }

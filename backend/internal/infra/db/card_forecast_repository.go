@@ -19,7 +19,15 @@ const (
 	syntheticPrefix = "finassist:"
 	forecastPrefix  = syntheticPrefix + "forecast:"
 	billGapPrefix   = syntheticPrefix + "bill:"
+	fixedPrefix     = syntheticPrefix + "fixed:"
 )
+
+// isForecast: o lançamento (alias pay) foi previsto pelo app e ainda não veio do banco: parcela ou conta fixa do cartão.
+const isForecast = `(pay.external_id LIKE '` + forecastPrefix + `%' OR pay.external_id LIKE '` + fixedPrefix + `%')`
+
+// rebuildLock serializa RebuildCardForecasts: a sincronização e a troca de regra do Orçamento podem refazer as previsões
+// ao mesmo tempo, e a segunda recriaria os mesmos external_id antes de enxergar o que a primeira apagou e inseriu.
+const rebuildLock = 7234001
 
 // notSynthetic filtra os lançamentos que vieram do banco ou foram anotados (fora os criados pelo app).
 const notSynthetic = `(pay.external_id IS NULL OR pay.external_id NOT LIKE '` + syntheticPrefix + `%')`
@@ -71,6 +79,9 @@ func (r *LedgerRepo) RebuildCardForecasts(ctx context.Context, closeDaysBefore i
 		return 0, 0, fmt.Errorf("erro ao iniciar transação: %w", err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, rebuildLock); err != nil {
+		return 0, 0, fmt.Errorf("erro ao esperar outra reconstrução das previsões: %w", err)
+	}
 
 	// As notas escritas nesses lançamentos (ex.: o que compõe o ajuste da fatura) voltam depois de recriá-los: o
 	// external_id de cada um é estável (id da fatura, chave da parcela), então a nota acha o mesmo lançamento.

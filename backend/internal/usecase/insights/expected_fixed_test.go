@@ -1,6 +1,7 @@
 package insights
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -8,32 +9,42 @@ import (
 	"github.com/google/uuid"
 )
 
-func TestExpectedFixedBills(t *testing.T) {
-	card := uuid.New()
-	day := func(s string) time.Time { v, _ := time.Parse("2006-01-02", s); return v }
-	bills := []domain.FixedCardBill{{Key: "celular", Label: "CELULAR", AccountID: card, Amount: 120, Day: 10}}
-	start, end := day("2026-12-05"), day("2027-01-04")
+// fixedCardReader: uma conta de celular de R$ 120 todo dia 10 no cartão, há meses.
+type fixedCardReader struct {
+	cycleReader
+	card uuid.UUID
+}
 
-	got := expectedFixedBills(bills, nil, start, end, day("2026-12-06"))
-	if len(got) != 1 || got[0].Source != "FIXED_CARD" || got[0].Label != "CELULAR" || got[0].Amount != 120 ||
-		got[0].Date.Format("2006-01-02") != "2026-12-10" || got[0].Late {
-		t.Fatalf("antes do dia: %+v", got)
+func (fixedCardReader) ExpenseKeyMonths(_ context.Context, from, to time.Time) ([]domain.ExpenseKeyMonth, error) {
+	var out []domain.ExpenseKeyMonth
+	for m := from; !m.After(to); m = m.AddDate(0, 1, 0) {
+		out = append(out, domain.ExpenseKeyMonth{Key: "celular", Label: "CELULAR", Category: "BILLS", Month: m, Total: 120, Count: 1, Day: 10, AllPaid: true})
 	}
-	if got := expectedFixedBills(bills, nil, start, end, day("2026-12-12")); len(got) != 1 || !got[0].Late {
-		t.Fatalf("depois do dia sem cobrança: %+v", got)
+	return out, nil
+}
+
+func (r fixedCardReader) CardCharges(context.Context, time.Time) ([]domain.CardCharge, map[string]time.Time, error) {
+	var out []domain.CardCharge
+	for _, m := range []int{9, 10, 11} {
+		out = append(out, domain.CardCharge{Key: "celular", Label: "CELULAR", Category: "BILLS", AccountID: r.card, Amount: 120, Date: d(2026, m, 10)})
 	}
-	real := []domain.CardCharge{{Key: "celular", AccountID: card, Date: day("2026-12-09")}}
-	if got := expectedFixedBills(bills, real, start, end, day("2026-12-12")); len(got) != 0 {
-		t.Fatalf("já cobrada: %+v", got)
+	return out, map[string]time.Time{"celular": d(2026, 11, 10)}, nil
+}
+
+// A conta fixa do cartão já é prevista na fatura, e a fatura já entra nas despesas do ciclo em que vence: listá-la também
+// em "a pagar" (e nos essenciais, que somam o "a pagar") contaria o mesmo dinheiro duas vezes.
+func TestExpectedExpenses_LeavesFixedCardBillsToTheBill(t *testing.T) {
+	i := cycleInsights(nil)
+	i.reader = fixedCardReader{card: uuid.New()}
+	bills, _, err := i.FixedCardBills(context.Background(), d(2026, 12, 5))
+	if err != nil || len(bills) != 1 {
+		t.Fatalf("o celular deveria ser conta fixa do cartão: %+v, %v", bills, err)
 	}
-	// Cobrada no ciclo, mas longe do dia (mudou de data): também não aparece.
-	real = []domain.CardCharge{{Key: "celular", AccountID: card, Date: day("2027-01-02")}}
-	if got := expectedFixedBills(bills, real, start, end, day("2027-01-03")); len(got) != 0 {
-		t.Fatalf("cobrada no ciclo: %+v", got)
+	got, err := i.ExpectedExpenses(context.Background(), d(2026, 12, 1), d(2026, 12, 5))
+	if err != nil {
+		t.Fatal(err)
 	}
-	// Conta do dia 2 cai no começo do mês seguinte, dentro do ciclo.
-	early := []domain.FixedCardBill{{Key: "x", Label: "X", AccountID: card, Amount: 10, Day: 2}}
-	if got := expectedFixedBills(early, nil, start, end, day("2026-12-06")); len(got) != 1 || got[0].Date.Format("2006-01-02") != "2027-01-02" {
-		t.Fatalf("dia 2: %+v", got)
+	if len(got) != 0 {
+		t.Errorf("a pagar deveria vir vazio, got %+v", got)
 	}
 }

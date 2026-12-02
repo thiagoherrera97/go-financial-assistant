@@ -25,7 +25,7 @@ func (i *Insights) FixedStates(ctx context.Context, today time.Time) (map[string
 }
 
 // FixedCardBills devolve as contas fixas que caem todo mês no cartão e as cobranças reais de cartão dos últimos meses
-// (para reconhecer o mês já cobrado). Alimenta a fatura prevista e o "a pagar".
+// (para reconhecer o mês já cobrado). Alimenta a fatura prevista.
 func (i *Insights) FixedCardBills(ctx context.Context, today time.Time) ([]domain.FixedCardBill, []domain.CardCharge, error) {
 	states, err := i.FixedStates(ctx, today)
 	if err != nil {

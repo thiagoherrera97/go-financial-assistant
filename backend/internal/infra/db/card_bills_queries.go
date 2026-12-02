@@ -12,7 +12,7 @@ import (
 // cardBillOrigin classifica a linha da fatura (aliases pay e p): ajuste, prevista, trocada, do banco ou manual.
 const cardBillOrigin = `CASE
 	WHEN pay.external_id LIKE '` + billGapPrefix + `%' THEN 'GAP'
-	WHEN pay.external_id LIKE '` + forecastPrefix + `%' THEN 'FORECAST'
+	WHEN ` + isForecast + ` THEN 'FORECAST'
 	WHEN pay.status = 'CANCELLED' THEN 'REPLACED'
 	WHEN pay.external_id IS NOT NULL THEN 'BANK'
 	ELSE 'MANUAL' END`
