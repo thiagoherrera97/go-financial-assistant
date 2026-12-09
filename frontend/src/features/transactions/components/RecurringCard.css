@@ -6,7 +6,8 @@
 .rec-card .btn svg { vertical-align: -3px; }
 .rec-card .btn-icon { padding: 0; line-height: 0; }
 .rec-actions { display: flex; gap: 4px; }
-.rec-form { margin-top: 8px; display: grid; gap: 10px; }
+/* scroll-margin: ao rolar até o formulário, ele não fica embaixo da barra do topo do celular. */
+.rec-form { margin-top: 8px; display: grid; gap: 10px; scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px)); }
 .rec-form .view-toggle { margin: 0; }
 .rec-flow-groups { display: grid; gap: 16px; margin-top: 10px; }
 @media (min-width: 900px) { .rec-flow-groups { grid-template-columns: 1fr 1fr; } }

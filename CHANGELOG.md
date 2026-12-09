@@ -5,6 +5,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Corrigido
+- **"Criar" de uma sugestão (e "tornar recorrente") rola até o formulário**: antes a tela ia só até o topo do card de recorrências e o formulário abria lá embaixo, parecendo que o botão não fazia nada.
 - **Recorrências no celular**: o card de recorrências (principalmente as sugestões, com Criar e Dispensar) ficava mais largo que a tela do iPhone e empurrava Transações para o lado. Agora cabe: no celular o valor e editar/apagar ficam empilhados à direita e Criar/Dispensar descem para baixo do nome.
 - **Vários meses de uma vez não chuta mais**: com duas ou mais recorrências da mesma pessoa (mesmo nome no extrato), um Pix dela era repartido em vários meses de mais de uma recorrência ao mesmo tempo (até o que já tinha contado como o mês de outra), e o "a receber" sumia. Agora o pagamento só é repartido quando o nome casa com uma recorrência só e o valor fecha meses inteiros (sobra até 5%).
 

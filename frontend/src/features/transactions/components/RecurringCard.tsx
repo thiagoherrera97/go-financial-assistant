@@ -15,14 +15,21 @@ export function RecurringCard() {
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState<RecurringFlow | 'in' | 'out' | null>(null)
   const [startMonth, setStartMonth] = useState('')
-  // Rascunho vindo do "tornar recorrente" de uma transação: abre o formulário novo já preenchido e rola até ele.
+  // Rascunho vindo do "tornar recorrente" de uma transação ou do "Criar" de uma sugestão: abre o formulário novo já
+  // preenchido e rola até ele (o formulário fica no fim de Entradas ou Saídas, longe de onde se clicou).
   const recurring = useRecurringDraft()
   const draft = recurring?.draft ?? null
+  const draftKey = recurring?.draftKey
   const clearDraft = () => recurring?.setDraft(null)
   const sectionRef = useRef<HTMLElement>(null)
   useEffect(() => {
-    if (draft) sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [draft])
+    if (!draft) return
+    const frame = requestAnimationFrame(() => {
+      const target = sectionRef.current?.querySelector('.rec-form') ?? sectionRef.current
+      target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [draft, draftKey])
   const refresh = () =>
     Promise.all(['recurring-flows', 'debts', 'expected-income', 'expected-expenses', 'recurring-suggestions'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })))
   const save = useMutation({
