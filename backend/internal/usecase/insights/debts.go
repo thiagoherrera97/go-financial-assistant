@@ -71,6 +71,29 @@ func (i *Insights) RecurringFlows(ctx context.Context, now time.Time) ([]FlowIte
 	return out, nil
 }
 
+// RecurringSuggestions sugere recorrências a partir das transações de conta corrente dos últimos meses (debts.SuggestFlows).
+func (i *Insights) RecurringSuggestions(ctx context.Context, now time.Time) ([]debts.FlowSuggestion, error) {
+	store := i.debtStore()
+	if store == nil {
+		return nil, nil
+	}
+	today := civilDay(now)
+	from := MonthStart(today).AddDate(0, 1-debts.SuggestionMonths, 0)
+	moves, err := store.SuggestionMovements(ctx, from, today)
+	if err != nil {
+		return nil, err
+	}
+	flows, err := store.RecurringFlows(ctx)
+	if err != nil {
+		return nil, err
+	}
+	dismissed, err := store.DismissedSuggestions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return debts.SuggestFlows(moves, flows, dismissed, today), nil
+}
+
 // DebtsAndFlows calcula as dívidas e as recorrências; a previsão do cheque especial usa as recorrências cadastradas.
 func (i *Insights) DebtsAndFlows(ctx context.Context, now time.Time) ([]DebtView, []FlowItem, error) {
 	store := i.debtStore()

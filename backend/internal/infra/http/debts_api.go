@@ -376,6 +376,8 @@ func (a *api) registerDebts(rt routes) {
 	rt.mux.Handle("POST /api/recurring", rt.protected(jsonOnly(a.createFlow)))
 	rt.mux.Handle("PUT /api/recurring/{id}", rt.protected(jsonOnly(a.updateFlow)))
 	rt.mux.Handle("DELETE /api/recurring/{id}", rt.protected(sameOriginOnly(a.deleteFlow)))
+	rt.mux.Handle("GET /api/recurring/suggestions", rt.protected(a.flowSuggestions))
+	rt.mux.Handle("POST /api/recurring/suggestions/dismiss", rt.protected(jsonOnly(a.dismissFlowSuggestion)))
 	rt.mux.Handle("PUT /api/recurring/{id}/months/{month}", rt.protected(sameOriginOnly(a.settleFlowMonth)))
 	rt.mux.Handle("DELETE /api/recurring/{id}/months/{month}", rt.protected(sameOriginOnly(a.unsettleFlowMonth)))
 }

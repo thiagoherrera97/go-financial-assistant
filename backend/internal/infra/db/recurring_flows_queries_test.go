@@ -46,3 +46,24 @@ func TestRecurringFlowSettledMonths(t *testing.T) {
 	}
 	t.Fatal("recorrência não lida")
 }
+
+// Teste de integração (TEST_DATABASE_URL): a consulta das sugestões roda e a dispensa grava uma vez só.
+func TestRecurringSuggestionQueries(t *testing.T) {
+	_, pg := newTestRepo(t)
+	repo := &DebtsRepo{db: pg}
+	ctx := context.Background()
+	if _, err := repo.SuggestionMovements(ctx, time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 12, 9, 0, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	key := "OUT:teste sugestao " + uuid.NewString()
+	t.Cleanup(func() { _, _ = pg.Pool.Exec(ctx, `DELETE FROM recurring_suggestion_dismissals WHERE key = $1`, key) })
+	for range 2 {
+		if err := repo.DismissSuggestion(ctx, key); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := repo.DismissedSuggestions(ctx)
+	if err != nil || !got[key] {
+		t.Fatalf("dispensadas: %v %v", got, err)
+	}
+}

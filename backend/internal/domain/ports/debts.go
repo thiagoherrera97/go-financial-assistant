@@ -41,4 +41,11 @@ type RecurringFlowStore interface {
 	DeleteRecurringFlow(ctx context.Context, id uuid.UUID) (bool, error)
 	// SetFlowMonthSettled marca ou desmarca o mês (dia 1) como pago/recebido à mão; false se a recorrência não existe.
 	SetFlowMonthSettled(ctx context.Context, id uuid.UUID, month time.Time, settled bool) (bool, error)
+	// SuggestionMovements devolve as entradas e saídas de conta corrente de from a to (inclusive), sem salário nem
+	// canceladas (as entre contas próprias), para as sugestões de recorrência.
+	SuggestionMovements(ctx context.Context, from, to time.Time) ([]domain.MoneyMovement, error)
+	// DismissedSuggestions devolve as chaves (debts.SuggestionKey) das sugestões dispensadas.
+	DismissedSuggestions(ctx context.Context) (map[string]bool, error)
+	// DismissSuggestion dispensa a sugestão de chave key para sempre.
+	DismissSuggestion(ctx context.Context, key string) error
 }

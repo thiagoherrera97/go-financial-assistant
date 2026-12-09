@@ -58,3 +58,39 @@ func TestAPI_SettleFlowMonth(t *testing.T) {
 		}
 	}
 }
+
+func TestAPI_FlowSuggestions(t *testing.T) {
+	// Relógio dos testes: 15/10/2026.
+	pix := func(m time.Month, d int) domain.MoneyMovement {
+		return domain.MoneyMovement{Date: time.Date(2026, m, d, 0, 0, 0, 0, time.UTC), Amount: 16.45, Label: "Pagamento com Pix VINDI SA"}
+	}
+	r := &fakeReader{debt: debtFake{suggest: []domain.MoneyMovement{pix(9, 7), pix(10, 7)}}}
+	s := newGoalsAPI(t, r)
+	c := login(t, s)
+
+	rec := do(s, "GET", "/api/recurring/suggestions", "", nil, c)
+	var body struct {
+		Suggestions []flowSuggestionJSON `json:"suggestions"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || len(body.Suggestions) != 1 {
+		t.Fatalf("lista: %d %s", rec.Code, rec.Body)
+	}
+	want := flowSuggestionJSON{Key: "OUT:pagamento com pix vindi sa", Label: "Pagamento com Pix VINDI SA", PayeeMatch: "pagamento com pix vindi sa",
+		Amount: 16.45, Day: 7, Months: 2, FirstMonth: "2026-09", LastDate: "2026-10-07"}
+	if body.Suggestions[0] != want {
+		t.Fatalf("got %+v", body.Suggestions[0])
+	}
+
+	json := map[string]string{"Content-Type": "application/json"}
+	if rec := do(s, "POST", "/api/recurring/suggestions/dismiss", `{"key":"`+want.Key+`"}`, json, c); rec.Code != 200 || !r.debt.dismissed[want.Key] {
+		t.Fatalf("dispensar: %d %s", rec.Code, rec.Body)
+	}
+	if rec := do(s, "GET", "/api/recurring/suggestions", "", nil, c); rec.Body.String() != `{"suggestions":[]}`+"\n" {
+		t.Errorf("depois de dispensar: %s", rec.Body)
+	}
+	for name, b := range map[string]string{"sem prefixo": `{"key":"vindi"}`, "vazia": `{"key":""}`, "campo a mais": `{"key":"OUT:x","y":1}`} {
+		if rec := do(s, "POST", "/api/recurring/suggestions/dismiss", b, json, c); rec.Code != 400 {
+			t.Errorf("%s = %d", name, rec.Code)
+		}
+	}
+}

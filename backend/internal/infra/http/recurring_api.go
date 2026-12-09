@@ -226,3 +226,50 @@ func (a *api) setFlowMonth(w http.ResponseWriter, r *http.Request, settled bool)
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
+
+type flowSuggestionJSON struct {
+	Key        string  `json:"key"`
+	In         bool    `json:"in"`
+	Label      string  `json:"label"`
+	PayeeMatch string  `json:"payeeMatch"`
+	Amount     float64 `json:"amount"`
+	Day        int     `json:"day"`
+	Months     int     `json:"months"`
+	FirstMonth string  `json:"firstMonth"`
+	LastDate   string  `json:"lastDate"`
+}
+
+// flowSuggestions (GET /api/recurring/suggestions): transações de conta corrente que se repetem com o mesmo nome e valor
+// parecido em meses diferentes e ainda não são recorrência.
+func (a *api) flowSuggestions(w http.ResponseWriter, r *http.Request) {
+	list, err := a.insights.RecurringSuggestions(r.Context(), a.localNow())
+	if err != nil {
+		a.fail(w, "sugestões de recorrência", err)
+		return
+	}
+	out := make([]flowSuggestionJSON, len(list))
+	for n, s := range list {
+		out[n] = flowSuggestionJSON{Key: s.Key, In: s.In, Label: s.Label, PayeeMatch: s.PayeeMatch, Amount: s.Amount, Day: s.Day,
+			Months: s.Months, FirstMonth: formatMonth(s.FirstMonth), LastDate: s.LastDate.Format(time.DateOnly)}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"suggestions": out})
+}
+
+// dismissFlowSuggestion (POST /api/recurring/suggestions/dismiss, {"key": ...}): a sugestão não volta mais.
+func (a *api) dismissFlowSuggestion(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Key string `json:"key"`
+	}
+	if !decodeJSONStrict(w, r, maxDebtBody, &in) {
+		return
+	}
+	if !(strings.HasPrefix(in.Key, "IN:") || strings.HasPrefix(in.Key, "OUT:")) || len(in.Key) > 300 || len(in.Key) < 4 {
+		writeError(w, http.StatusBadRequest, "key inválida")
+		return
+	}
+	if err := a.reader.DismissSuggestion(r.Context(), in.Key); err != nil {
+		a.fail(w, "sugestão de recorrência", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}

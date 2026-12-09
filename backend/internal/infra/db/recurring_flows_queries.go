@@ -103,3 +103,59 @@ func (r *DebtsRepo) SetFlowMonthSettled(ctx context.Context, id uuid.UUID, month
 	}
 	return true, nil
 }
+
+// SuggestionMovements devolve as entradas e saídas de conta corrente com data de from a to (inclusive), para as sugestões
+// de recorrência: despesas, entradas fora o salário e transferências (Pix, TED) que não foram canceladas, o que deixa de
+// fora as entre contas próprias.
+func (r *DebtsRepo) SuggestionMovements(ctx context.Context, from, to time.Time) ([]domain.MoneyMovement, error) {
+	rows, err := r.db.Pool.Query(ctx, `
+		SELECT `+txDate+`::date, ABS(pay.amount), COALESCE(p.description, ''),
+		       p.kind = 'INCOME' OR (p.kind = 'TRANSFER' AND p.transfer_direction = 'IN')
+		FROM payments pay
+		JOIN purchases p ON p.id = pay.purchase_id
+		JOIN accounts a ON a.id = pay.account_id AND a.type = 'BANK'
+		WHERE pay.status != 'CANCELLED' AND `+txDate+`::date BETWEEN $1::date AND $2::date
+		  AND p.kind IN ('EXPENSE', 'INCOME', 'TRANSFER') AND p.category IS DISTINCT FROM 'SALARY' AND pay.amount <> 0
+		ORDER BY 1, pay.created_at
+	`, from, to)
+	if err != nil {
+		return nil, fmt.Errorf("erro ao ler movimentações para sugestões: %w", err)
+	}
+	defer rows.Close()
+	var result []domain.MoneyMovement
+	for rows.Next() {
+		var m domain.MoneyMovement
+		if err := rows.Scan(&m.Date, &m.Amount, &m.Label, &m.In); err != nil {
+			return nil, fmt.Errorf("erro ao escanear movimentação: %w", err)
+		}
+		m.Date = m.Date.UTC()
+		result = append(result, m)
+	}
+	return result, rows.Err()
+}
+
+// DismissedSuggestions devolve as chaves das sugestões de recorrência dispensadas.
+func (r *DebtsRepo) DismissedSuggestions(ctx context.Context) (map[string]bool, error) {
+	rows, err := r.db.Pool.Query(ctx, `SELECT key FROM recurring_suggestion_dismissals`)
+	if err != nil {
+		return nil, fmt.Errorf("erro ao ler sugestões dispensadas: %w", err)
+	}
+	defer rows.Close()
+	out := map[string]bool{}
+	for rows.Next() {
+		var k string
+		if err := rows.Scan(&k); err != nil {
+			return nil, fmt.Errorf("erro ao escanear sugestão dispensada: %w", err)
+		}
+		out[k] = true
+	}
+	return out, rows.Err()
+}
+
+// DismissSuggestion grava a sugestão como dispensada (de novo não muda nada).
+func (r *DebtsRepo) DismissSuggestion(ctx context.Context, key string) error {
+	if _, err := r.db.Pool.Exec(ctx, `INSERT INTO recurring_suggestion_dismissals (key) VALUES ($1) ON CONFLICT DO NOTHING`, key); err != nil {
+		return fmt.Errorf("erro ao dispensar sugestão: %w", err)
+	}
+	return nil
+}

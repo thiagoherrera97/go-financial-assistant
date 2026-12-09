@@ -16,6 +16,8 @@ type debtFake struct {
 	bill      float64
 	outflows  []domain.MoneyMovement
 	flows     []domain.RecurringFlow
+	suggest   []domain.MoneyMovement
+	dismissed map[string]bool
 	cardBills []domain.CardBillSummary
 	billLines []domain.CardBillLine
 	billAsked time.Time
@@ -111,4 +113,18 @@ func (f *fakeReader) CardBills(context.Context, uuid.UUID) ([]domain.CardBillSum
 func (f *fakeReader) CardBillLines(_ context.Context, _ uuid.UUID, due time.Time) ([]domain.CardBillLine, error) {
 	f.debt.billAsked = due
 	return f.debt.billLines, f.err
+}
+
+func (f *fakeReader) SuggestionMovements(context.Context, time.Time, time.Time) ([]domain.MoneyMovement, error) {
+	return f.debt.suggest, f.err
+}
+func (f *fakeReader) DismissedSuggestions(context.Context) (map[string]bool, error) {
+	return f.debt.dismissed, f.err
+}
+func (f *fakeReader) DismissSuggestion(_ context.Context, key string) error {
+	if f.debt.dismissed == nil {
+		f.debt.dismissed = map[string]bool{}
+	}
+	f.debt.dismissed[key] = true
+	return f.err
 }
