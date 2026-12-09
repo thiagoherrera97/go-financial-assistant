@@ -94,6 +94,7 @@ type RecurringFlow struct {
 	Day          int
 	StartMonth   time.Time // primeiro dia do mês da primeira ocorrência
 	Installments int
-	PayeeMatch   string // nomes no extrato (Pix, boleto) separados por ";": o que casa e tem o valor do mês conta como feito
+	PayeeMatch   string      // nomes no extrato (Pix, boleto) separados por ";": o que casa e tem o valor do mês conta como feito
+	Settled      []time.Time // meses (dia 1, UTC) marcados à mão como pagos/recebidos, sem transação reconhecida
 	CreatedAt    time.Time
 }

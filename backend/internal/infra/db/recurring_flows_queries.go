@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/MarcosAAlbanoJunior/go-financial-assistant/internal/domain"
 	"github.com/google/uuid"
@@ -11,8 +12,9 @@ import (
 func (r *DebtsRepo) RecurringFlows(ctx context.Context) ([]domain.RecurringFlow, error) {
 	rows, err := r.db.Pool.Query(ctx, `
 		SELECT id, direction = 'IN', name, party, amount, step, COALESCE(max_amount, 0), day, start_month, COALESCE(installments, 0),
-		       payee_match, created_at
-		FROM recurring_flows ORDER BY direction, day, created_at
+		       payee_match, created_at,
+		       ARRAY(SELECT s.month FROM recurring_flow_settled_months s WHERE s.flow_id = f.id ORDER BY s.month)
+		FROM recurring_flows f ORDER BY direction, day, created_at
 	`)
 	if err != nil {
 		return nil, fmt.Errorf("erro ao ler recorrências: %w", err)
@@ -22,10 +24,13 @@ func (r *DebtsRepo) RecurringFlows(ctx context.Context) ([]domain.RecurringFlow,
 	for rows.Next() {
 		var f domain.RecurringFlow
 		if err := rows.Scan(&f.ID, &f.In, &f.Name, &f.Party, &f.Amount, &f.Step, &f.MaxAmount, &f.Day, &f.StartMonth, &f.Installments,
-			&f.PayeeMatch, &f.CreatedAt); err != nil {
+			&f.PayeeMatch, &f.CreatedAt, &f.Settled); err != nil {
 			return nil, fmt.Errorf("erro ao escanear recorrência: %w", err)
 		}
 		f.StartMonth = f.StartMonth.UTC()
+		for n := range f.Settled {
+			f.Settled[n] = f.Settled[n].UTC()
+		}
 		result = append(result, f)
 	}
 	return result, rows.Err()
@@ -77,4 +82,24 @@ func (r *DebtsRepo) DeleteRecurringFlow(ctx context.Context, id uuid.UUID) (bool
 		return false, fmt.Errorf("erro ao apagar recorrência: %w", err)
 	}
 	return tag.RowsAffected() > 0, nil
+}
+
+// SetFlowMonthSettled marca (settled) ou desmarca o mês da recorrência como pago/recebido à mão; false se a recorrência não
+// existe. Marcar de novo ou desmarcar o que não estava marcado não muda nada.
+func (r *DebtsRepo) SetFlowMonthSettled(ctx context.Context, id uuid.UUID, month time.Time, settled bool) (bool, error) {
+	var exists bool
+	if err := r.db.Pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM recurring_flows WHERE id = $1)`, id).Scan(&exists); err != nil {
+		return false, fmt.Errorf("erro ao ler recorrência: %w", err)
+	}
+	if !exists {
+		return false, nil
+	}
+	query := `DELETE FROM recurring_flow_settled_months WHERE flow_id = $1 AND month = $2::date`
+	if settled {
+		query = `INSERT INTO recurring_flow_settled_months (flow_id, month) VALUES ($1, $2::date) ON CONFLICT DO NOTHING`
+	}
+	if _, err := r.db.Pool.Exec(ctx, query, id, month.Format(time.DateOnly)); err != nil {
+		return false, fmt.Errorf("erro ao marcar mês da recorrência: %w", err)
+	}
+	return true, nil
 }

@@ -2,6 +2,7 @@ package debts
 
 import (
 	"testing"
+	"time"
 
 	"github.com/MarcosAAlbanoJunior/go-financial-assistant/internal/domain"
 )
@@ -63,5 +64,136 @@ func TestFlowStatusVaryingBill(t *testing.T) {
 	}
 	if v := FlowStatus(f, moves, day(2026, 11, 21)); v.Done != 2 || !v.ThisMonthDone {
 		t.Fatalf("got %+v", v)
+	}
+}
+
+func telma() domain.RecurringFlow {
+	return domain.RecurringFlow{In: true, Name: "Empréstimo", Party: "Telma", Amount: 500, Day: 10, StartMonth: day(2026, 9, 1), PayeeMatch: "Telma"}
+}
+
+func pix(y int, m, d int, amount float64) domain.MoneyMovement {
+	return domain.MoneyMovement{Date: day(y, timeMonth(m), d), Amount: amount, Label: "Pix recebido TELMA", In: true}
+}
+
+func TestFlowStatusBundleSettlesOpenMonths(t *testing.T) {
+	// Setembro a novembro pagos de uma vez em 20/11: os três meses contam, um registro só na lista.
+	v := FlowStatus(telma(), []domain.MoneyMovement{pix(2026, 11, 20, 1500)}, day(2026, 11, 25))
+	if v.Done != 3 || !v.ThisMonthDone || len(v.Matches) != 1 || !v.NextDate.Equal(day(2026, 12, 10)) {
+		t.Fatalf("got %+v", v)
+	}
+	for _, m := range v.Months {
+		if !m.Done || m.Manual {
+			t.Errorf("mês %+v", m)
+		}
+	}
+}
+
+func TestFlowStatusBundleLeftoverAndAdvance(t *testing.T) {
+	f := telma()
+	// 1.200 em novembro fecha novembro (o mês dele) e setembro; os 200 que sobram não fecham outubro, que fica em aberto.
+	v := FlowStatus(f, []domain.MoneyMovement{pix(2026, 11, 5, 1200)}, day(2026, 11, 25))
+	if v.Done != 2 || !v.ThisMonthDone || !v.MonthDone(day(2026, 9, 1)) || v.MonthDone(day(2026, 10, 1)) {
+		t.Fatalf("sobra: %+v", v)
+	}
+	// Pago adiantado: setembro a dezembro com 2.000 em setembro; a previsão pula outubro a dezembro.
+	v = FlowStatus(f, []domain.MoneyMovement{pix(2026, 9, 10, 2000)}, day(2026, 10, 15))
+	if v.Done != 2 || !v.MonthDone(day(2026, 12, 1)) || v.MonthDone(day(2027, 1, 1)) || !v.NextDate.Equal(day(2027, 1, 10)) {
+		t.Fatalf("adiantado: %+v", v)
+	}
+	if lines := FlowLines(f, v, day(2026, 10, 15), day(2027, 1, 31)); len(lines) != 1 || !lines[0].Date.Equal(day(2027, 1, 10)) {
+		t.Fatalf("previsão: %+v", lines)
+	}
+	// Valor tolerado (2%): 1.490 ainda fecha três meses de 500.
+	if v := FlowStatus(f, []domain.MoneyMovement{pix(2026, 11, 20, 1490)}, day(2026, 11, 25)); v.Done != 3 {
+		t.Fatalf("tolerância: %+v", v)
+	}
+}
+
+func TestFlowStatusBundleIgnoresSmallOrZero(t *testing.T) {
+	// 750 (1,5 mês) não é de vários meses e passa da tolerância de um mês: nada conta. Zero também não.
+	v := FlowStatus(telma(), []domain.MoneyMovement{pix(2026, 11, 20, 750), pix(2026, 11, 21, 0)}, day(2026, 11, 25))
+	if v.Done != 0 || len(v.Matches) != 0 {
+		t.Fatalf("got %+v", v)
+	}
+}
+
+func TestFlowStatusBundleWithRegularMonths(t *testing.T) {
+	// Outubro pago no dia; setembro e novembro juntos em novembro. O Pix de outubro não é engolido pelo de vários meses, e
+	// um pagamento normal no mesmo mês de um de vários meses ainda vale com a folga de conta única.
+	moves := []domain.MoneyMovement{pix(2026, 10, 10, 500), pix(2026, 11, 20, 1000)}
+	v := FlowStatus(telma(), moves, day(2026, 11, 25))
+	if v.Done != 3 || len(v.Matches) != 2 || !v.Matches[0].Date.Equal(day(2026, 11, 20)) {
+		t.Fatalf("got %+v", v)
+	}
+	moves = []domain.MoneyMovement{pix(2026, 11, 3, 1000), pix(2026, 11, 10, 560)}
+	if v := FlowStatus(telma(), moves, day(2026, 11, 25)); v.Done != 3 {
+		t.Fatalf("folga: %+v", v)
+	}
+}
+
+func TestFlowStatusBundleRespectsInstallmentsAndStep(t *testing.T) {
+	f := telma()
+	f.Installments = 2
+	v := FlowStatus(f, []domain.MoneyMovement{pix(2026, 11, 20, 1500)}, day(2026, 11, 25))
+	if v.Done != 2 || v.Remaining != 0 || !v.Ended {
+		t.Fatalf("parcelas: %+v", v)
+	}
+	// Valor que sobe 100 por mês (400, 500, 600): 900 fecha os dois primeiros.
+	d := desmame()
+	v = FlowStatus(d, []domain.MoneyMovement{{Date: day(2026, 12, 12), Amount: 900, Label: "Pix MONICA NUNES DE ANDRADE", In: true}}, day(2026, 12, 20))
+	if v.Done != 2 || !v.ThisMonthDone || v.MonthDone(day(2027, 1, 1)) {
+		t.Fatalf("degrau: %+v", v)
+	}
+}
+
+func TestFlowStatusManualMonths(t *testing.T) {
+	f := domain.RecurringFlow{Name: "Seguro", Amount: 16.45, Day: 7, StartMonth: day(2026, 9, 1), PayeeMatch: "PORTOSEG",
+		Settled: []time.Time{day(2026, 10, 1), day(2026, 10, 1), day(2026, 8, 1)}} // repetido e antes do início: ignorados
+	moves := []domain.MoneyMovement{
+		{Date: day(2026, 10, 7), Amount: 16.45, Label: "PORTOSEG"}, // mês já marcado à mão: conta uma vez só
+		{Date: day(2026, 11, 7), Amount: 16.45, Label: "PORTOSEG"},
+	}
+	v := FlowStatus(f, moves, day(2026, 11, 20))
+	if v.Done != 2 || !v.ThisMonthDone || v.MonthDone(day(2026, 9, 1)) || len(v.Matches) != 1 {
+		t.Fatalf("got %+v", v)
+	}
+	want := []FlowMonth{
+		{Month: day(2026, 9, 1), Amount: 16.45},
+		{Month: day(2026, 10, 1), Amount: 16.45, Done: true, Manual: true},
+		{Month: day(2026, 11, 1), Amount: 16.45, Done: true},
+	}
+	if len(v.Months) != len(want) {
+		t.Fatalf("meses: %+v", v.Months)
+	}
+	for n := range want {
+		if v.Months[n] != want[n] {
+			t.Errorf("%d: %+v, want %+v", n, v.Months[n], want[n])
+		}
+	}
+}
+
+func TestFlowStatusRecentMonthsWindow(t *testing.T) {
+	f := domain.RecurringFlow{Name: "Aluguel", Amount: 1300, Day: 10, StartMonth: day(2024, 1, 1)}
+	v := FlowStatus(f, nil, day(2026, 11, 20))
+	if len(v.Months) != flowRecentMonths || !v.Months[0].Month.Equal(day(2025, 12, 1)) || !v.Months[11].Month.Equal(day(2026, 11, 1)) {
+		t.Fatalf("got %+v", v.Months)
+	}
+}
+
+func TestFlowStatusBundleTakesOwnMonthFirst(t *testing.T) {
+	// Conta que veio o dobro em novembro, com setembro em aberto: fecha novembro (o mês dela) e depois setembro.
+	f := domain.RecurringFlow{Name: "Luz", Amount: 200, Day: 10, StartMonth: day(2026, 9, 1), PayeeMatch: "ENEL"}
+	moves := []domain.MoneyMovement{
+		{Date: day(2026, 10, 10), Amount: 200, Label: "ENEL"},
+		{Date: day(2026, 11, 10), Amount: 420, Label: "ENEL"},
+	}
+	v := FlowStatus(f, moves, day(2026, 11, 20))
+	if v.Done != 3 || !v.ThisMonthDone || !v.MonthDone(day(2026, 9, 1)) {
+		t.Fatalf("got %+v", v)
+	}
+	// 400 exatos: novembro e setembro, nada sobra para adiantar dezembro.
+	moves[1].Amount = 400
+	if v := FlowStatus(f, moves, day(2026, 11, 20)); v.Done != 3 || v.MonthDone(day(2026, 12, 1)) {
+		t.Fatalf("exato: %+v", v)
 	}
 }

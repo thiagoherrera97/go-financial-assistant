@@ -2,10 +2,12 @@ package httpserver
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/MarcosAAlbanoJunior/go-financial-assistant/internal/domain"
+	"github.com/MarcosAAlbanoJunior/go-financial-assistant/internal/usecase/debts"
 	"github.com/MarcosAAlbanoJunior/go-financial-assistant/internal/usecase/insights"
 	"github.com/google/uuid"
 )
@@ -33,6 +35,15 @@ type flowJSON struct {
 	Remaining     float64             `json:"remaining"`
 	Ended         bool                `json:"ended"`
 	Matches       []moneyMovementJSON `json:"matches"`
+	Months        []flowMonthJSON     `json:"months"`
+}
+
+// flowMonthJSON é um mês recente da recorrência (AAAA-MM), feito ou em aberto; manual = marcado à mão.
+type flowMonthJSON struct {
+	Month  string  `json:"month"`
+	Amount float64 `json:"amount"`
+	Done   bool    `json:"done"`
+	Manual bool    `json:"manual"`
 }
 
 func flowsJSON(list []insights.FlowItem) []flowJSON {
@@ -44,6 +55,10 @@ func flowsJSON(list []insights.FlowItem) []flowJSON {
 			StartMonth: formatMonth(f.StartMonth), Installments: f.Installments, PayeeMatch: f.PayeeMatch,
 			Done: v.Done, ThisMonth: v.ThisMonth, Active: v.Active, ThisMonthDone: v.ThisMonthDone, NextDate: dayString(v.NextDate),
 			NextAmount: v.NextAmount, Remaining: v.Remaining, Ended: v.Ended, Matches: movementsJSON(v.Matches),
+			Months: make([]flowMonthJSON, len(v.Months)),
+		}
+		for i, m := range v.Months {
+			out[n].Months[i] = flowMonthJSON{Month: formatMonth(m.Month), Amount: m.Amount, Done: m.Done, Manual: m.Manual}
 		}
 	}
 	return out
@@ -155,6 +170,52 @@ func (a *api) deleteFlow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	found, err := a.reader.DeleteRecurringFlow(r.Context(), id)
+	if err != nil {
+		a.fail(w, "recorrência", err)
+		return
+	}
+	if !found {
+		writeError(w, http.StatusNotFound, "recorrência não encontrada")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// settleFlowMonth (PUT) e unsettleFlowMonth (DELETE) /api/recurring/{id}/months/{month}: marca ou desmarca o mês
+// (AAAA-MM) como pago/recebido à mão, para quando o banco não mostra o pagamento com o nome e o valor esperados. Não lança
+// dinheiro: só tira o mês do "a pagar" / "a receber".
+func (a *api) settleFlowMonth(w http.ResponseWriter, r *http.Request)   { a.setFlowMonth(w, r, true) }
+func (a *api) unsettleFlowMonth(w http.ResponseWriter, r *http.Request) { a.setFlowMonth(w, r, false) }
+
+func (a *api) setFlowMonth(w http.ResponseWriter, r *http.Request, settled bool) {
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "id inválido")
+		return
+	}
+	month, err := time.Parse("2006-01", r.PathValue("month"))
+	if err != nil || month.Year() < 2000 || month.Year() > 2100 {
+		writeError(w, http.StatusBadRequest, "mês deve ser AAAA-MM")
+		return
+	}
+	if settled {
+		// Só um mês em que a recorrência vale: antes do início ou depois da última vez não há o que pagar.
+		flows, err := a.reader.RecurringFlows(r.Context())
+		if err != nil {
+			a.fail(w, "recorrência", err)
+			return
+		}
+		idx := slices.IndexFunc(flows, func(f domain.RecurringFlow) bool { return f.ID == id })
+		if idx < 0 {
+			writeError(w, http.StatusNotFound, "recorrência não encontrada")
+			return
+		}
+		if _, ok := debts.FlowAmount(flows[idx], month); !ok {
+			writeError(w, http.StatusBadRequest, "a recorrência não vale nesse mês")
+			return
+		}
+	}
+	found, err := a.reader.SetFlowMonthSettled(r.Context(), id, month, settled)
 	if err != nil {
 		a.fail(w, "recorrência", err)
 		return

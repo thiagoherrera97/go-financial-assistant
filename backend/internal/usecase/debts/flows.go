@@ -40,36 +40,119 @@ type FlowView struct {
 	Remaining     float64 // com número de vezes: soma do que falta; sem fim: 0
 	Ended         bool
 	Matches       []domain.MoneyMovement // transações reconhecidas, da mais recente à mais antiga
+	Months        []FlowMonth            // os últimos flowRecentMonths meses que valem, até este, do mais antigo ao mais novo
+	done          map[time.Time]bool
 }
+
+// FlowMonth é um mês recente da recorrência: feito (transação reconhecida ou marca à mão) ou em aberto.
+type FlowMonth struct {
+	Month  time.Time
+	Amount float64
+	Done   bool
+	Manual bool // marcado à mão ("Já paguei" / "Já recebi")
+}
+
+// flowRecentMonths: quantos meses, até o atual, a tela mostra para marcar à mão.
+const flowRecentMonths = 12
+
+// MonthDone diz se o mês (qualquer dia dele) da recorrência já foi feito: transação reconhecida, parte de um pagamento de
+// vários meses ou marca à mão.
+func (v FlowView) MonthDone(t time.Time) bool { return v.done[monthOf(t)] }
 
 func monthOf(t time.Time) time.Time { return time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.UTC) }
 
+func flowTol(want float64) float64 { return max(1, want*flowTolerance) }
+
+// isBundle: a transação vale pelo menos dois meses da recorrência (pagamento de vários meses de uma vez). Compara com o
+// menor valor mensal, o do 1º mês (o valor só sobe), para que 400 + 500 de uma recorrência que cresce também conte.
+func isBundle(f domain.RecurringFlow, m domain.MoneyMovement) bool {
+	return f.Amount > 0 && m.Amount >= 2*f.Amount-flowTol(f.Amount)
+}
+
+// settleBundle reparte o valor de um pagamento de vários meses pelos meses em aberto: primeiro o mês do próprio pagamento,
+// depois do mais antigo ao mais novo desde o início da recorrência (paga os atrasados e adianta os próximos com o que
+// sobrar). Um mês só conta inteiro; a sobra que não fecha um mês fica de fora. Devolve quantos meses fechou.
+func settleBundle(f domain.RecurringFlow, m domain.MoneyMovement, done map[time.Time]bool) int {
+	amount, n := m.Amount, 0
+	take := func(month time.Time) bool {
+		want, ok := FlowAmount(f, month)
+		if !ok || done[month] {
+			return true
+		}
+		if amount < want-flowTol(want) {
+			return false
+		}
+		done[month] = true
+		amount -= want
+		n++
+		return true
+	}
+	take(monthOf(m.Date))
+	for month, i := monthOf(f.StartMonth), 0; i < 240; month, i = month.AddDate(0, 1, 0), i+1 {
+		if f.Installments > 0 && domain.MonthsBetween(f.StartMonth, month) >= f.Installments {
+			break
+		}
+		if !take(month) {
+			break
+		}
+	}
+	return n
+}
+
 // FlowStatus reconhece, em moves, as transações da recorrência: mesmo sentido, nome em PayeeMatch (já filtrado pelo
-// banco) e valor do mês. Cada mês conta uma vez.
+// banco) e valor do mês. Cada mês conta uma vez. Os meses marcados à mão (f.Settled) já contam como feitos; um pagamento
+// que vale dois meses ou mais e não casou com um mês só é repartido pelos meses em aberto (settleBundle).
 func FlowStatus(f domain.RecurringFlow, moves []domain.MoneyMovement, today time.Time) FlowView {
 	v := FlowView{Total: f.Installments}
 	current := monthOf(today)
 	done := map[time.Time]bool{}
+	manual := map[time.Time]bool{}
+	for _, t := range f.Settled {
+		if m := monthOf(t); !done[m] {
+			if _, ok := FlowAmount(f, m); ok {
+				done[m], manual[m] = true, true
+			}
+		}
+	}
 	var mine []domain.MoneyMovement
 	perMonth := map[time.Time]int{}
 	for _, m := range moves {
 		if m.In == f.In && domain.MatchesPayee(m.Label, f.PayeeMatch) {
 			mine = append(mine, m)
-			perMonth[monthOf(m.Date)]++
+			if !isBundle(f, m) {
+				perMonth[monthOf(m.Date)]++
+			}
 		}
 	}
-	for _, m := range mine {
+	used := make([]bool, len(mine))
+	for n, m := range mine {
 		month := monthOf(m.Date)
 		want, ok := FlowAmount(f, month)
-		tol := max(1, want*flowTolerance)
+		tol := flowTol(want)
 		if perMonth[month] == 1 {
 			tol = max(tol, want*flowLooseTolerance)
 		}
 		if !ok || done[month] || math.Abs(m.Amount-want) > tol {
 			continue
 		}
-		done[month] = true
-		v.Matches = append([]domain.MoneyMovement{m}, v.Matches...)
+		done[month], used[n] = true, true
+	}
+	// Depois dos meses avulsos, os pagamentos de vários meses de uma vez, na ordem em que chegaram.
+	for n, m := range mine {
+		if !used[n] && isBundle(f, m) && settleBundle(f, m, done) > 0 {
+			used[n] = true
+		}
+	}
+	for n, m := range mine {
+		if used[n] {
+			v.Matches = append([]domain.MoneyMovement{m}, v.Matches...)
+		}
+	}
+	v.done = done
+	for m := current.AddDate(0, 1-flowRecentMonths, 0); !m.After(current); m = m.AddDate(0, 1, 0) {
+		if amount, ok := FlowAmount(f, m); ok {
+			v.Months = append(v.Months, FlowMonth{Month: m, Amount: amount, Done: done[m], Manual: manual[m]})
+		}
 	}
 	for m := monthOf(f.StartMonth); !m.After(current); m = m.AddDate(0, 1, 0) {
 		if _, ok := FlowAmount(f, m); ok && done[m] {
@@ -86,7 +169,7 @@ func FlowStatus(f domain.RecurringFlow, moves []domain.MoneyMovement, today time
 			}
 			continue
 		}
-		if m.Equal(current) && v.ThisMonthDone {
+		if done[m] {
 			continue
 		}
 		if v.NextDate == nil {
@@ -111,13 +194,14 @@ func FlowStatus(f domain.RecurringFlow, moves []domain.MoneyMovement, today time
 }
 
 // FlowLines são as ocorrências da recorrência de hoje até until, para a previsão: entrada positiva, saída negativa. A do
-// mês atual que já aconteceu fica de fora; a que já passou do dia e não apareceu entra hoje, como atrasada.
+// mês atual que já aconteceu fica de fora, como os meses já pagos adiantados (vários de uma vez ou à mão); a que já passou
+// do dia e não apareceu entra hoje, como atrasada.
 func FlowLines(f domain.RecurringFlow, v FlowView, today, until time.Time) []Line {
 	var out []Line
 	today = civil(today)
 	for m := monthOf(today); !m.After(until); m = m.AddDate(0, 1, 0) {
 		amount, ok := FlowAmount(f, m)
-		if !ok || m.Equal(monthOf(today)) && v.ThisMonthDone {
+		if !ok || m.Equal(monthOf(today)) && v.ThisMonthDone || v.MonthDone(m) {
 			continue
 		}
 		date := domain.DebtDueIn(m, f.Day)

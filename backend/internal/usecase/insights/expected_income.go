@@ -17,6 +17,9 @@ type ExpectedIncome struct {
 	Date   time.Time
 	Amount float64
 	Late   bool // a data passou e o crédito ainda não chegou
+	// Só nas recorrentes: a recorrência e o mês (dia 1), para marcar à mão como recebido ou pago.
+	FlowID string
+	Month  time.Time
 }
 
 // ExpectedIncomes lista as receitas previstas do ciclo key que ainda não chegaram. Ciclos já encerrados não têm
@@ -94,14 +97,15 @@ func expectedFlows(flows []FlowItem, in bool, start, end, today time.Time) []Exp
 		for m := MonthStart(start); !m.After(end); m = m.AddDate(0, 1, 0) {
 			amount, ok := debts.FlowAmount(f, m)
 			date := domain.DebtDueIn(m, f.Day)
-			if !ok || done[m] || date.Before(start) || date.After(end) {
+			if !ok || done[m] || it.View.MonthDone(m) || date.Before(start) || date.After(end) {
 				continue
 			}
 			label := f.Name
 			if f.Party != "" {
 				label += " (" + f.Party + ")"
 			}
-			out = append(out, ExpectedIncome{Source: "RECURRING", Label: label, Date: date, Amount: amount, Late: date.Before(today)})
+			out = append(out, ExpectedIncome{Source: "RECURRING", Label: label, Date: date, Amount: amount, Late: date.Before(today),
+				FlowID: f.ID.String(), Month: m})
 		}
 	}
 	return out

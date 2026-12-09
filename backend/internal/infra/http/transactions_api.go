@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/MarcosAAlbanoJunior/go-financial-assistant/internal/domain"
+	"github.com/MarcosAAlbanoJunior/go-financial-assistant/internal/usecase/insights"
 	"github.com/google/uuid"
 )
 
@@ -269,6 +270,16 @@ type expectedIncomeJSON struct {
 	Date   string  `json:"date"`
 	Amount float64 `json:"amount"`
 	Late   bool    `json:"late"`
+	FlowID string  `json:"flowId,omitempty"` // recorrentes: a recorrência e o mês (AAAA-MM) para o "Já paguei"
+	Month  string  `json:"month,omitempty"`
+}
+
+func expectedJSON(e insights.ExpectedIncome) expectedIncomeJSON {
+	out := expectedIncomeJSON{Source: e.Source, Label: e.Label, Date: e.Date.Format(time.DateOnly), Amount: e.Amount, Late: e.Late, FlowID: e.FlowID}
+	if e.FlowID != "" {
+		out.Month = formatMonth(e.Month)
+	}
+	return out
 }
 
 // expectedIncome: as receitas do ciclo (month, padrão o atual) que já se sabe que vão cair e ainda não chegaram do
@@ -289,7 +300,7 @@ func (a *api) expectedIncome(w http.ResponseWriter, r *http.Request) {
 	items := make([]expectedIncomeJSON, len(list))
 	var total float64
 	for n, e := range list {
-		items[n] = expectedIncomeJSON{Source: e.Source, Label: e.Label, Date: e.Date.Format(time.DateOnly), Amount: e.Amount, Late: e.Late}
+		items[n] = expectedJSON(e)
 		total += e.Amount
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items, "total": cents(total)})
@@ -313,7 +324,7 @@ func (a *api) expectedExpenses(w http.ResponseWriter, r *http.Request) {
 	items := make([]expectedIncomeJSON, len(list))
 	var total float64
 	for n, e := range list {
-		items[n] = expectedIncomeJSON{Source: e.Source, Label: e.Label, Date: e.Date.Format(time.DateOnly), Amount: e.Amount, Late: e.Late}
+		items[n] = expectedJSON(e)
 		total += e.Amount
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items, "total": cents(total)})

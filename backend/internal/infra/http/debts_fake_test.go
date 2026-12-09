@@ -76,6 +76,25 @@ func (f *fakeReader) UpdateRecurringFlow(_ context.Context, e domain.RecurringFl
 	}
 	return false, f.err
 }
+func (f *fakeReader) SetFlowMonthSettled(_ context.Context, id uuid.UUID, month time.Time, settled bool) (bool, error) {
+	for i := range f.debt.flows {
+		if f.debt.flows[i].ID != id {
+			continue
+		}
+		var keep []time.Time
+		for _, m := range f.debt.flows[i].Settled {
+			if !m.Equal(month) {
+				keep = append(keep, m)
+			}
+		}
+		if settled {
+			keep = append(keep, month)
+		}
+		f.debt.flows[i].Settled = keep
+		return true, f.err
+	}
+	return false, f.err
+}
 func (f *fakeReader) DeleteRecurringFlow(_ context.Context, id uuid.UUID) (bool, error) {
 	for i := range f.debt.flows {
 		if f.debt.flows[i].ID == id {

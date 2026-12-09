@@ -39,4 +39,6 @@ type RecurringFlowStore interface {
 	UpdateRecurringFlow(ctx context.Context, f domain.RecurringFlow) (bool, error)
 	// DeleteRecurringFlow apaga a recorrência; false se ela não existe.
 	DeleteRecurringFlow(ctx context.Context, id uuid.UUID) (bool, error)
+	// SetFlowMonthSettled marca ou desmarca o mês (dia 1) como pago/recebido à mão; false se a recorrência não existe.
+	SetFlowMonthSettled(ctx context.Context, id uuid.UUID, month time.Time, settled bool) (bool, error)
 }

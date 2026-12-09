@@ -6,6 +6,7 @@ import (
 
 	"github.com/MarcosAAlbanoJunior/go-financial-assistant/internal/domain"
 	"github.com/MarcosAAlbanoJunior/go-financial-assistant/internal/usecase/debts"
+	"github.com/google/uuid"
 )
 
 func day(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC) }
@@ -78,5 +79,24 @@ func TestExpectedFlows_Expenses(t *testing.T) {
 	// (15/12) passa do fim; a entrada da mãe não é saída.
 	if len(got) != 2 || got[0].Label != "Aluguel (Irmão)" || got[0].Date != day(2026, 12, 10) || got[1].Label != "Financiamento" || got[1].Amount != 2086.68 {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestExpectedFlows_SettledMonths(t *testing.T) {
+	start, end, today := day(2026, 11, 13), day(2026, 12, 14), day(2026, 11, 21)
+	id := uuid.New()
+	// Entrada de 500 no dia 20: novembro marcado à mão, dezembro pago adiantado junto com outubro (1.000 em 01/11).
+	telma := domain.RecurringFlow{ID: id, In: true, Name: "Empréstimo", Amount: 500, Day: 20, StartMonth: day(2026, 10, 1), PayeeMatch: "Telma",
+		Settled: []time.Time{day(2026, 11, 1)}}
+	both := []domain.MoneyMovement{{Date: day(2026, 11, 1), Amount: 1000, Label: "Pix TELMA", In: true}}
+	got := expectedFlows([]FlowItem{{Flow: telma, View: debts.FlowStatus(telma, both, today)}}, true, start, end, today)
+	if len(got) != 0 {
+		t.Fatalf("pagos: %+v", got)
+	}
+	// Sem nada: novembro (o único do ciclo) aparece atrasado, com a recorrência e o mês para o "Já recebi".
+	telma.Settled = nil
+	got = expectedFlows([]FlowItem{{Flow: telma, View: debts.FlowStatus(telma, nil, today)}}, true, start, end, today)
+	if len(got) != 1 || got[0].FlowID != id.String() || !got[0].Month.Equal(day(2026, 11, 1)) || !got[0].Late {
+		t.Fatalf("aberto: %+v", got)
 	}
 }
