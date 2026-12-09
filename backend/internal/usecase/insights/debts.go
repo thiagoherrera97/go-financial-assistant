@@ -66,7 +66,7 @@ func (i *Insights) RecurringFlows(ctx context.Context, now time.Time) ([]FlowIte
 		if err != nil {
 			return nil, err
 		}
-		out[n] = FlowItem{Flow: f, View: debts.FlowStatus(f, moves, today)}
+		out[n] = FlowItem{Flow: f, View: debts.FlowStatusAmong(f, flows, moves, today)}
 	}
 	return out, nil
 }

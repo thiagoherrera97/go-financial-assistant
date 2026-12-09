@@ -1,6 +1,7 @@
 package debts
 
 import (
+	"github.com/google/uuid"
 	"testing"
 	"time"
 
@@ -90,9 +91,9 @@ func TestFlowStatusBundleSettlesOpenMonths(t *testing.T) {
 
 func TestFlowStatusBundleLeftoverAndAdvance(t *testing.T) {
 	f := telma()
-	// 1.200 em novembro fecha novembro (o mês dele) e setembro; os 200 que sobram não fecham outubro, que fica em aberto.
+	// 1.200 não é soma de meses de 500 (sobram 200 depois de dois meses): é outro acerto, nenhum mês conta.
 	v := FlowStatus(f, []domain.MoneyMovement{pix(2026, 11, 5, 1200)}, day(2026, 11, 25))
-	if v.Done != 2 || !v.ThisMonthDone || !v.MonthDone(day(2026, 9, 1)) || v.MonthDone(day(2026, 10, 1)) {
+	if v.Done != 0 || len(v.Matches) != 0 {
 		t.Fatalf("sobra: %+v", v)
 	}
 	// Pago adiantado: setembro a dezembro com 2.000 em setembro; a previsão pula outubro a dezembro.
@@ -134,9 +135,13 @@ func TestFlowStatusBundleWithRegularMonths(t *testing.T) {
 func TestFlowStatusBundleRespectsInstallmentsAndStep(t *testing.T) {
 	f := telma()
 	f.Installments = 2
-	v := FlowStatus(f, []domain.MoneyMovement{pix(2026, 11, 20, 1500)}, day(2026, 11, 25))
+	v := FlowStatus(f, []domain.MoneyMovement{pix(2026, 11, 20, 1000)}, day(2026, 11, 25))
 	if v.Done != 2 || v.Remaining != 0 || !v.Ended {
 		t.Fatalf("parcelas: %+v", v)
+	}
+	// 1.500 em 2 parcelas de 500: sobra um mês inteiro, não é desta recorrência.
+	if v := FlowStatus(f, []domain.MoneyMovement{pix(2026, 11, 20, 1500)}, day(2026, 11, 25)); v.Done != 0 {
+		t.Fatalf("passou do total: %+v", v)
 	}
 	// Valor que sobe 100 por mês (400, 500, 600): 900 fecha os dois primeiros.
 	d := desmame()
@@ -195,5 +200,36 @@ func TestFlowStatusBundleTakesOwnMonthFirst(t *testing.T) {
 	moves[1].Amount = 400
 	if v := FlowStatus(f, moves, day(2026, 11, 20)); v.Done != 3 || v.MonthDone(day(2026, 12, 1)) {
 		t.Fatalf("exato: %+v", v)
+	}
+}
+
+func TestFlowStatusBundleSharedPayee(t *testing.T) {
+	// Três recorrências da mesma pessoa (mesmo nome no extrato). O Pix de 1.000 de dezembro é a "Dívida antiga" do mês; não
+	// pode contar também como dois meses do "Desmame". E um Pix grande que pode ser de qualquer uma delas não conta para
+	// nenhuma (o app não sabe de qual é).
+	mae := "Monica Nunes de Andrade"
+	divida := domain.RecurringFlow{ID: uuid.New(), In: true, Name: "Dívida antiga", Amount: 1000, Day: 1, StartMonth: day(2026, 11, 1), PayeeMatch: mae}
+	insulfilm := domain.RecurringFlow{ID: uuid.New(), In: true, Name: "Insulfilm", Amount: 113, Day: 10, StartMonth: day(2026, 10, 1), Installments: 10, PayeeMatch: mae}
+	d := desmame()
+	d.ID = uuid.New()
+	flows := []domain.RecurringFlow{divida, insulfilm, d}
+	p := func(m, dd int, amount float64) domain.MoneyMovement {
+		return domain.MoneyMovement{Date: day(2026, timeMonth(m), dd), Amount: amount, Label: "Pix recebido MONICA NUNES DE ANDRADE", In: true}
+	}
+	moves := []domain.MoneyMovement{p(10, 1, 1000), p(10, 8, 113), p(11, 3, 1000), p(11, 7, 800), p(11, 10, 400), p(11, 10, 113), p(11, 10, 3200), p(12, 3, 1000)}
+	today := day(2026, 12, 9)
+
+	if v := FlowStatusAmong(d, flows, moves, today); v.ThisMonthDone || !v.NextDate.Equal(day(2026, 12, 10)) || v.Done != 1 {
+		t.Fatalf("desmame: %+v", v)
+	}
+	if v := FlowStatusAmong(divida, flows, moves, today); !v.ThisMonthDone || v.Done != 2 || !v.NextDate.Equal(day(2027, 1, 1)) {
+		t.Fatalf("dívida: %+v", v)
+	}
+	if v := FlowStatusAmong(insulfilm, flows, moves, today); v.Ended || v.ThisMonthDone || v.Done != 2 {
+		t.Fatalf("insulfilm: %+v", v)
+	}
+	// Sozinha (sem as outras), a mesma recorrência ainda aceita pagamento de vários meses.
+	if v := FlowStatusAmong(d, nil, []domain.MoneyMovement{p(12, 12, 900)}, day(2026, 12, 20)); v.Done != 2 {
+		t.Fatalf("sozinha: %+v", v)
 	}
 }

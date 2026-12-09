@@ -3,6 +3,7 @@ package debts
 import (
 	"fmt"
 	"math"
+	"slices"
 	"time"
 
 	"github.com/MarcosAAlbanoJunior/go-financial-assistant/internal/domain"
@@ -69,22 +70,38 @@ func isBundle(f domain.RecurringFlow, m domain.MoneyMovement) bool {
 	return f.Amount > 0 && m.Amount >= 2*f.Amount-flowTol(f.Amount)
 }
 
+// claimedByOther: o nome da transação casa com outra recorrência do mesmo sentido.
+func claimedByOther(m domain.MoneyMovement, f domain.RecurringFlow, others []domain.RecurringFlow) bool {
+	for _, g := range others {
+		if g.ID != f.ID && g.In == m.In && domain.MatchesPayee(m.Label, g.PayeeMatch) {
+			return true
+		}
+	}
+	return false
+}
+
+// bundleLeftover: quanto pode sobrar de um pagamento de vários meses depois de fechar os meses inteiros (5% ou R$ 1).
+// Sobra maior quer dizer que o valor não é a soma de meses da recorrência (outro acerto com a mesma pessoa), e aí ele não
+// conta.
+func bundleLeftover(amount float64) float64 { return max(1, amount*0.05) }
+
 // settleBundle reparte o valor de um pagamento de vários meses pelos meses em aberto: primeiro o mês do próprio pagamento,
-// depois do mais antigo ao mais novo desde o início da recorrência (paga os atrasados e adianta os próximos com o que
-// sobrar). Um mês só conta inteiro; a sobra que não fecha um mês fica de fora. Devolve quantos meses fechou.
+// depois do mais antigo ao mais novo desde o início da recorrência (paga os atrasados e adianta os próximos). Um mês só
+// conta inteiro, e o valor tem que fechar meses inteiros (sobra até bundleLeftover); se não fecha, nenhum mês conta.
+// Devolve quantos meses fechou.
 func settleBundle(f domain.RecurringFlow, m domain.MoneyMovement, done map[time.Time]bool) int {
-	amount, n := m.Amount, 0
+	amount := m.Amount
+	var closed []time.Time
 	take := func(month time.Time) bool {
 		want, ok := FlowAmount(f, month)
-		if !ok || done[month] {
+		if !ok || done[month] || slices.Contains(closed, month) {
 			return true
 		}
 		if amount < want-flowTol(want) {
 			return false
 		}
-		done[month] = true
+		closed = append(closed, month)
 		amount -= want
-		n++
 		return true
 	}
 	take(monthOf(m.Date))
@@ -96,13 +113,26 @@ func settleBundle(f domain.RecurringFlow, m domain.MoneyMovement, done map[time.
 			break
 		}
 	}
-	return n
+	if len(closed) == 0 || amount > bundleLeftover(m.Amount) {
+		return 0
+	}
+	for _, month := range closed {
+		done[month] = true
+	}
+	return len(closed)
 }
 
-// FlowStatus reconhece, em moves, as transações da recorrência: mesmo sentido, nome em PayeeMatch (já filtrado pelo
-// banco) e valor do mês. Cada mês conta uma vez. Os meses marcados à mão (f.Settled) já contam como feitos; um pagamento
-// que vale dois meses ou mais e não casou com um mês só é repartido pelos meses em aberto (settleBundle).
+// FlowStatus é FlowStatusAmong sem outras recorrências cadastradas.
 func FlowStatus(f domain.RecurringFlow, moves []domain.MoneyMovement, today time.Time) FlowView {
+	return FlowStatusAmong(f, nil, moves, today)
+}
+
+// FlowStatusAmong reconhece, em moves, as transações da recorrência: mesmo sentido, nome em PayeeMatch (já filtrado pelo
+// banco) e valor do mês. Cada mês conta uma vez. Os meses marcados à mão (f.Settled) já contam como feitos; um pagamento
+// que vale dois meses ou mais e não casou com um mês só é repartido pelos meses em aberto (settleBundle), mas só quando o
+// nome dele não casa com nenhuma das outras recorrências (others): com duas recorrências da mesma pessoa não dá para saber
+// de qual delas é o valor, e um pagamento não pode contar para as duas.
+func FlowStatusAmong(f domain.RecurringFlow, others []domain.RecurringFlow, moves []domain.MoneyMovement, today time.Time) FlowView {
 	v := FlowView{Total: f.Installments}
 	current := monthOf(today)
 	done := map[time.Time]bool{}
@@ -139,7 +169,7 @@ func FlowStatus(f domain.RecurringFlow, moves []domain.MoneyMovement, today time
 	}
 	// Depois dos meses avulsos, os pagamentos de vários meses de uma vez, na ordem em que chegaram.
 	for n, m := range mine {
-		if !used[n] && isBundle(f, m) && settleBundle(f, m, done) > 0 {
+		if !used[n] && isBundle(f, m) && !claimedByOther(m, f, others) && settleBundle(f, m, done) > 0 {
 			used[n] = true
 		}
 	}

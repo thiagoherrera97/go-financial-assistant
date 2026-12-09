@@ -4,6 +4,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não lançado]
 
+### Corrigido
+- **Vários meses de uma vez não chuta mais**: com duas ou mais recorrências da mesma pessoa (mesmo nome no extrato), um Pix dela era repartido em vários meses de mais de uma recorrência ao mesmo tempo (até o que já tinha contado como o mês de outra), e o "a receber" sumia. Agora o pagamento só é repartido quando o nome casa com uma recorrência só e o valor fecha meses inteiros (sobra até 5%).
+
 ### Interno
 - **Refatoração de estrutura** (sem mudança de comportamento): `usecase` dividido em contextos (`ledger`, `openfinance`, `planning`, `review`, `coach`, `balances`, `insights`) com teste de dependências; `ports` só com interfaces e entidades em `domain`; um repositório de banco por contexto; `api.go` e `dashboard_queries.go` divididos; guardas de HTTP (`jsonOnly`, `decodeJSON`); `internal/app` monta o aplicativo (`main.go` com 26 linhas); `config.Load(overrides)` sem estado global; `domain.Clock`; `AccountType` tipado; golangci-lint, CI e CONTRIBUTING; frontend em `features/` e `shared/`; documentação em `docs/` (arquitetura, regras de cálculo, decisões, API).
 
