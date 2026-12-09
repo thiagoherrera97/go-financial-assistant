@@ -12,7 +12,17 @@
 @media (min-width: 900px) { .rec-flow-groups { grid-template-columns: 1fr 1fr; } }
 .rec-flow-group h3 { margin: 0 0 6px; font-size: 1rem; }
 .rec-flow-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
-.rec-flow { display: grid; grid-template-columns: auto 1fr auto auto; gap: 4px 10px; align-items: start; border-top: 1px solid var(--border); padding-top: 8px; }
+.rec-flow-groups > * { min-width: 0; }
+.rec-flow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 4px 10px; align-items: start; border-top: 1px solid var(--border); padding-top: 8px; }
+.rec-flow > div { min-width: 0; overflow-wrap: break-word; }
+/* Celular: valor e editar/apagar empilhados à direita, o texto fica com o resto da largura. */
+@media (max-width: 600px) {
+  .rec-flow-group .rec-flow { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto 1fr; }
+  .rec-flow-group .rec-flow > svg { grid-column: 1; grid-row: 1; }
+  .rec-flow-group .rec-flow > div { grid-column: 2; grid-row: 1 / span 2; }
+  .rec-flow-group .rec-flow-amount { grid-column: 3; grid-row: 1; text-align: right; }
+  .rec-flow-group .rec-actions { grid-column: 3; grid-row: 2; justify-self: end; align-self: start; }
+}
 .rec-flow > svg { margin-top: 3px; color: var(--text-secondary); }
 .rec-flow p { margin: 2px 0 0; }
 .rec-flow p svg { vertical-align: -2px; }
@@ -22,3 +32,6 @@
 .rec-suggestions { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--border-strong); border-radius: var(--r-lg); }
 .rec-suggestions h3 { margin: 0 0 6px; font-size: 1rem; }
 .rec-suggestions h3 svg { vertical-align: -2px; }
+/* Sugestão: nome e valor na 1ª linha, Criar / Dispensar embaixo do nome (cabe no celular). */
+.rec-suggestions .rec-flow { grid-template-columns: auto minmax(0, 1fr) auto; }
+.rec-suggestions .rec-actions { grid-column: 2 / -1; flex-wrap: wrap; }
