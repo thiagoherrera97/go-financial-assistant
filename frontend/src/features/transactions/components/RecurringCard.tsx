@@ -75,12 +75,13 @@ export function RecurringCard() {
                   <strong>{f.name}</strong>
                   {f.party && <span className="tile-note"> · {f.party}</span>}
                   <p className="tile-note">
+                    {f.card && 'No cartão · '}
                     {flowRule(f, fmt)}
                     {f.installments > 0 && ` · ${f.done} de ${f.installments} ${f.in ? 'recebidas' : 'pagas'}, falta ${fmt(f.remaining)}`}
                   </p>
                   <p className="tile-note">
                     {f.thisMonthDone ? (
-                      <><CircleCheck size={14} aria-hidden /> {f.in ? 'Recebido' : 'Pago'} este mês</>
+                      <><CircleCheck size={14} aria-hidden /> {f.in ? 'Recebido' : f.card ? 'Na fatura' : 'Pago'} este mês</>
                     ) : f.nextDate ? (
                       <><Clock size={14} aria-hidden /> Próxima {shortDay(f.nextDate)}</>
                     ) : null}
@@ -122,7 +123,7 @@ export function RecurringCard() {
       <div className="rec-head">
         <h2 id="rec-flows-title">Recorrências</h2>
         <p className="tile-note">
-          O que entra e sai todo mês fora o salário. O que ainda não caiu no banco entra em &quot;a receber&quot; e &quot;a pagar&quot;.
+          O que entra e sai todo mês fora o salário. O que ainda não caiu no banco entra em &quot;a receber&quot; e &quot;a pagar&quot;; as do cartão saem na fatura.
         </p>
       </div>
       {query.isError && <p className="state error">Não foi possível carregar as recorrências.</p>}
@@ -162,7 +163,7 @@ function Suggestions({ onCreate }: { onCreate: (form: FlowForm) => void }) {
               <div>
                 <strong>{name}</strong>
                 <p className="tile-note">
-                  {s.in ? 'Entrou' : 'Saiu'} em {s.months} meses · por volta do dia {s.day}
+                  {s.in ? 'Entrou' : s.card ? 'No cartão' : 'Saiu'} em {s.months} meses · por volta do dia {s.day}
                 </p>
               </div>
               <span className="rec-flow-amount">{formatBRL(s.amount)}</span>
@@ -275,6 +276,12 @@ function FlowFormView({ initial, editing, busy, serverError, onSubmit, onCancel 
             onChange={(e) => set({ payeeMatch: e.target.value })} />
         </label>
       </div>
+      {!f.in && (
+        <label className="rec-card-check">
+          <input type="checkbox" checked={f.card} onChange={(e) => set({ card: e.target.checked })} />
+          Paga no cartão de crédito <span className="tile-note">(sai na fatura, fica fora do &quot;a pagar&quot;)</span>
+        </label>
+      )}
       {(error ?? serverError) && (
         <p className="state error" role="alert">
           {error ?? serverError}

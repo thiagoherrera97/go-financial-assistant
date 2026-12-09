@@ -93,6 +93,8 @@ export interface RecurringFlow {
   /** Quantas vezes (0 = sem fim). */
   installments: number
   payeeMatch: string
+  /** Saída paga no cartão de crédito (assinatura): reconhecida pelas compras do cartão e fora do "a pagar" (sai na fatura). */
+  card: boolean
   /** Meses em que a transação foi reconhecida. */
   done: number
   thisMonth: number
@@ -128,6 +130,7 @@ export interface FlowInput {
   startMonth: string
   installments: number
   payeeMatch: string
+  card: boolean
 }
 
 /** As recorrências vêm junto com as dívidas em /api/debts (a previsão do cheque especial usa as duas). */
@@ -151,12 +154,14 @@ export const deleteFlow = (id: string) => request(`/api/recurring/${encodeURICom
 export const setFlowMonthSettled = (id: string, month: string, settled: boolean) =>
   request(`/api/recurring/${encodeURIComponent(id)}/months/${encodeURIComponent(month)}`, { method: settled ? 'PUT' : 'DELETE' })
 
-/** Transação de conta corrente que se repete com o mesmo nome e valor parecido em meses diferentes e ainda não é
- * recorrência. */
+/** Transação de conta corrente (ou compra à vista no cartão) que se repete com o mesmo nome e valor parecido em meses
+ * diferentes e ainda não é recorrência. */
 export interface FlowSuggestion {
   /** Sentido + nome normalizado; é o que "Dispensar" grava. */
   key: string
   in: boolean
+  /** Compra no cartão de crédito: vira recorrência do cartão. */
+  card: boolean
   /** A descrição mais recente, como veio do banco. */
   label: string
   /** Trecho do nome que aparece em todas as vezes (vira o "nome no extrato"). */

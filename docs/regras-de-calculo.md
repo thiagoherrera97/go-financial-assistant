@@ -177,21 +177,25 @@ O saldo vem do Pluggy (`/investments`, líquido de impostos) e é gravado a cada
 As recorrências cadastradas em Transações (entradas e saídas de todo mês fora o salário) alimentam o "a receber", o "a pagar" e a previsão. Um mês da recorrência conta como feito, nesta ordem:
 
 1. **Marcado à mão** ("Já paguei" / "Já recebi", no card de recorrências ou na linha do "a pagar" / "a receber"): vale só para um mês em que a recorrência vale, não lança dinheiro e pode ser desfeito. Um pagamento do banco que caia nesse mês depois não conta de novo.
-2. **Transação do mês**: saída ou entrada de **conta corrente** (cartão não conta) cuja descrição traz um dos nomes de "nome no extrato" e cujo valor bate com o do mês, com até 2% (ou R$ 1) de diferença. Sendo a única com aquele nome no mês, a folga sobe para 35% (conta que varia, como seguro e luz). Cada mês conta uma vez.
+2. **Transação do mês**: saída ou entrada de **conta corrente** (cartão não conta; na recorrência **do cartão** é o contrário: só as compras do cartão contam, sem estornos, no mês da fatura) cuja descrição traz um dos nomes de "nome no extrato" e cujo valor bate com o do mês, com até 2% (ou R$ 1) de diferença. Sendo a única com aquele nome no mês, a folga sobe para 35% (conta que varia, como seguro e luz). Cada mês conta uma vez.
 3. **Vários meses de uma vez**: uma transação que não fechou um mês sozinha e vale **pelo menos dois meses** (2 × o valor do 1º mês, com a folga de 2%) é repartida pelos meses em aberto: **primeiro o mês da própria transação**, depois **do mais antigo ao mais novo** desde o início da recorrência (paga os atrasados e adianta os próximos com o que sobrar). Assim uma conta que veio o dobro fecha o mês dela antes de um atrasado. Só conta mês inteiro, e o valor tem que **fechar meses inteiros**: se sobrar mais de 5% (ou R$ 1) depois do último mês que cabe, é outro acerto (ex.: 3.200 numa recorrência de 1.000) e **nenhum mês conta**. Respeita o número de vezes. **Mesma pessoa em mais de uma recorrência**: se o nome da transação casa com outra recorrência do mesmo sentido, ela não é repartida (não dá para saber de qual é, e um pagamento não pode contar para as duas); ela ainda vale para um mês só, e o resto se marca com "Já paguei"/"Já recebi". Uma transação que vale entre 1 e 2 meses (ex.: 1,5) fora da folga não conta (use o "Já paguei").
 
 O card mostra o botão só para o **mês atual** em aberto (meses antigos em aberto não aparecem: o que não veio, não veio) e os marcados à mão, para desfazer. Os meses pagos adiantados saem do "a pagar" / "a receber" e da previsão.
 
+**Recorrência do cartão** ("Paga no cartão de crédito", só saída; assinatura como academia e streaming): é reconhecida pelas compras do cartão e **não entra no "a pagar" nem na previsão do cheque especial**, porque o gasto já está na fatura (contá-la ali seria contar duas vezes). Não tem "Já paguei"; o card mostra "Na fatura este mês" quando a compra do mês apareceu.
+
 ### Sugestões de recorrência (`debts/suggestions.go`)
 
-O card de recorrências sugere o que parece conta de todo mês e ainda não foi cadastrado. Olha as transações de **conta corrente** dos últimos **6 meses** (contando o atual): despesas, entradas fora o salário e transferências não canceladas (as entre contas próprias ficam de fora). Agrupa por sentido e pela descrição sem acento, maiúscula, número nem pontuação (a data e o código que mudam todo mês não separam). Um grupo vira sugestão quando:
+O card de recorrências sugere o que parece conta de todo mês e ainda não foi cadastrado. Olha as transações de **conta corrente** dos últimos **6 meses** (contando o atual): despesas, entradas fora o salário e transferências não canceladas (as entre contas próprias ficam de fora); e as **compras à vista do cartão** (parcelas ficam de fora, também as com "(n/m)" só na descrição), no mês da fatura. Agrupa por origem (conta ou cartão), por sentido e pela descrição sem acento, maiúscula, número nem pontuação (a data e o código que mudam todo mês não separam). Um grupo vira sugestão quando:
 
 - aparece em **pelo menos 2 meses diferentes** com valor a até **15% (ou R$ 1) da mediana** do grupo, mediana de **R$ 5 para cima** (IOF e tarifa de centavos ficam de fora) (um mês fora do padrão não derruba a sugestão, só não conta);
 - **no máximo 2 vezes em cada mês** (mais que isso é compra do dia a dia, como mercado e Uber);
 - a última vez foi **neste mês ou no anterior** (o que parou de acontecer não é sugerido);
-- **nenhuma recorrência do mesmo sentido** já reconhece essas transações pelo nome no extrato, e a sugestão **não foi dispensada**.
+- **nenhuma recorrência do mesmo sentido e origem** já reconhece essas transações pelo nome no extrato, e a sugestão **não foi dispensada**.
 
-Aparecem até 10, primeiro as que se repetiram em mais meses (e, empatadas, as de maior valor). **Criar** abre o formulário preenchido: nome limpo da descrição mais recente, valor (mediana dos meses parecidos), dia da última vez, começo no 1º mês em que apareceu (para os meses que já aconteceram contarem como feitos) e, como nome no extrato, o maior trecho sem números que aparece em todas as vezes. **Dispensar** some com ela para sempre.
+No **cartão**, que tem muita compra do dia a dia, a regra é mais dura: **pelo menos 3 meses** e **no máximo 1 vez por mês** (assinatura cobra uma vez).
+
+Aparecem até 10 da conta corrente e, depois delas, até 6 do cartão; em cada grupo, primeiro as que se repetiram em mais meses (e, empatadas, as de maior valor). A do cartão vira recorrência do cartão. **Criar** abre o formulário preenchido: nome limpo da descrição mais recente, valor (mediana dos meses parecidos), dia da última vez, começo no 1º mês em que apareceu (para os meses que já aconteceram contarem como feitos) e, como nome no extrato, o maior trecho sem números que aparece em todas as vezes. **Dispensar** some com ela para sempre.
 
 ## Conciliação com lançamentos manuais
 

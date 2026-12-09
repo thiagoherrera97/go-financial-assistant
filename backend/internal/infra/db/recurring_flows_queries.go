@@ -12,7 +12,7 @@ import (
 func (r *DebtsRepo) RecurringFlows(ctx context.Context) ([]domain.RecurringFlow, error) {
 	rows, err := r.db.Pool.Query(ctx, `
 		SELECT id, direction = 'IN', name, party, amount, step, COALESCE(max_amount, 0), day, start_month, COALESCE(installments, 0),
-		       payee_match, created_at,
+		       payee_match, card, created_at,
 		       ARRAY(SELECT s.month FROM recurring_flow_settled_months s WHERE s.flow_id = f.id ORDER BY s.month)
 		FROM recurring_flows f ORDER BY direction, day, created_at
 	`)
@@ -24,7 +24,7 @@ func (r *DebtsRepo) RecurringFlows(ctx context.Context) ([]domain.RecurringFlow,
 	for rows.Next() {
 		var f domain.RecurringFlow
 		if err := rows.Scan(&f.ID, &f.In, &f.Name, &f.Party, &f.Amount, &f.Step, &f.MaxAmount, &f.Day, &f.StartMonth, &f.Installments,
-			&f.PayeeMatch, &f.CreatedAt, &f.Settled); err != nil {
+			&f.PayeeMatch, &f.Card, &f.CreatedAt, &f.Settled); err != nil {
 			return nil, fmt.Errorf("erro ao escanear recorrência: %w", err)
 		}
 		f.StartMonth = f.StartMonth.UTC()
@@ -54,9 +54,9 @@ func flowArgs(f domain.RecurringFlow) (dir string, maxAmount *float64, installme
 func (r *DebtsRepo) CreateRecurringFlow(ctx context.Context, f domain.RecurringFlow) error {
 	dir, maxAmount, installments := flowArgs(f)
 	_, err := r.db.Pool.Exec(ctx, `
-		INSERT INTO recurring_flows (id, direction, name, party, amount, step, max_amount, day, start_month, installments, payee_match)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-	`, f.ID, dir, f.Name, f.Party, f.Amount, f.Step, maxAmount, f.Day, f.StartMonth, installments, f.PayeeMatch)
+		INSERT INTO recurring_flows (id, direction, name, party, amount, step, max_amount, day, start_month, installments, payee_match, card)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+	`, f.ID, dir, f.Name, f.Party, f.Amount, f.Step, maxAmount, f.Day, f.StartMonth, installments, f.PayeeMatch, f.Card)
 	if err != nil {
 		return fmt.Errorf("erro ao gravar recorrência: %w", err)
 	}
@@ -67,9 +67,9 @@ func (r *DebtsRepo) UpdateRecurringFlow(ctx context.Context, f domain.RecurringF
 	dir, maxAmount, installments := flowArgs(f)
 	tag, err := r.db.Pool.Exec(ctx, `
 		UPDATE recurring_flows SET direction = $2, name = $3, party = $4, amount = $5, step = $6, max_amount = $7, day = $8,
-			start_month = $9, installments = $10, payee_match = $11
+			start_month = $9, installments = $10, payee_match = $11, card = $12
 		WHERE id = $1
-	`, f.ID, dir, f.Name, f.Party, f.Amount, f.Step, maxAmount, f.Day, f.StartMonth, installments, f.PayeeMatch)
+	`, f.ID, dir, f.Name, f.Party, f.Amount, f.Step, maxAmount, f.Day, f.StartMonth, installments, f.PayeeMatch, f.Card)
 	if err != nil {
 		return false, fmt.Errorf("erro ao atualizar recorrência: %w", err)
 	}
@@ -104,18 +104,19 @@ func (r *DebtsRepo) SetFlowMonthSettled(ctx context.Context, id uuid.UUID, month
 	return true, nil
 }
 
-// SuggestionMovements devolve as entradas e saídas de conta corrente com data de from a to (inclusive), para as sugestões
-// de recorrência: despesas, entradas fora o salário e transferências (Pix, TED) que não foram canceladas, o que deixa de
-// fora as entre contas próprias.
+// SuggestionMovements devolve as entradas e saídas com data de from a to (inclusive), para as sugestões de recorrência: da
+// conta corrente, despesas, entradas fora o salário e transferências (Pix, TED) que não foram canceladas, o que deixa de
+// fora as entre contas próprias; do cartão de crédito, as compras à vista (parcela não é assinatura, nem com o "(n/m)" só na descrição).
 func (r *DebtsRepo) SuggestionMovements(ctx context.Context, from, to time.Time) ([]domain.MoneyMovement, error) {
 	rows, err := r.db.Pool.Query(ctx, `
 		SELECT `+txDate+`::date, ABS(pay.amount), COALESCE(p.description, ''),
-		       p.kind = 'INCOME' OR (p.kind = 'TRANSFER' AND p.transfer_direction = 'IN')
+		       p.kind = 'INCOME' OR (p.kind = 'TRANSFER' AND p.transfer_direction = 'IN'), a.type = 'CREDIT'
 		FROM payments pay
 		JOIN purchases p ON p.id = pay.purchase_id
-		JOIN accounts a ON a.id = pay.account_id AND a.type = 'BANK'
-		WHERE pay.status != 'CANCELLED' AND `+txDate+`::date BETWEEN $1::date AND $2::date
-		  AND p.kind IN ('EXPENSE', 'INCOME', 'TRANSFER') AND p.category IS DISTINCT FROM 'SALARY' AND pay.amount <> 0
+		JOIN accounts a ON a.id = pay.account_id
+		WHERE pay.status != 'CANCELLED' AND `+txDate+`::date BETWEEN $1::date AND $2::date AND pay.amount <> 0 AND (
+		      (a.type = 'BANK' AND p.kind IN ('EXPENSE', 'INCOME', 'TRANSFER') AND p.category IS DISTINCT FROM 'SALARY')
+		   OR (a.type = 'CREDIT' AND p.kind = 'EXPENSE' AND NOT `+isInstallment+` AND pay.amount > 0))
 		ORDER BY 1, pay.created_at
 	`, from, to)
 	if err != nil {
@@ -125,7 +126,7 @@ func (r *DebtsRepo) SuggestionMovements(ctx context.Context, from, to time.Time)
 	var result []domain.MoneyMovement
 	for rows.Next() {
 		var m domain.MoneyMovement
-		if err := rows.Scan(&m.Date, &m.Amount, &m.Label, &m.In); err != nil {
+		if err := rows.Scan(&m.Date, &m.Amount, &m.Label, &m.In, &m.Card); err != nil {
 			return nil, fmt.Errorf("erro ao escanear movimentação: %w", err)
 		}
 		m.Date = m.Date.UTC()

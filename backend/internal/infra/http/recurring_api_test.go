@@ -2,6 +2,7 @@ package httpserver
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -92,5 +93,31 @@ func TestAPI_FlowSuggestions(t *testing.T) {
 		if rec := do(s, "POST", "/api/recurring/suggestions/dismiss", b, json, c); rec.Code != 400 {
 			t.Errorf("%s = %d", name, rec.Code)
 		}
+	}
+}
+
+func TestAPI_CardFlow(t *testing.T) {
+	// Relógio dos testes: 15/10/2026. A recorrência do cartão é reconhecida pelas compras do cartão, não pela conta.
+	charge := domain.MoneyMovement{Date: time.Date(2026, 10, 5, 0, 0, 0, 0, time.UTC), Amount: 100, Label: "Wellhub", Card: true}
+	r := &fakeReader{debt: debtFake{cardHits: []domain.MoneyMovement{charge}}}
+	s := newGoalsAPI(t, r)
+	c := login(t, s)
+	json := map[string]string{"Content-Type": "application/json"}
+
+	body := `{"in":false,"card":true,"name":"Academia","amount":100,"day":5,"startMonth":"2026-10","payeeMatch":"wellhub"}`
+	if rec := do(s, "POST", "/api/recurring", body, json, c); rec.Code != 201 && rec.Code != 200 {
+		t.Fatalf("criar: %d %s", rec.Code, rec.Body)
+	}
+	if len(r.debt.flows) != 1 || !r.debt.flows[0].Card {
+		t.Fatalf("gravada: %+v", r.debt.flows)
+	}
+	rec := do(s, "GET", "/api/debts", "", nil, c)
+	if !strings.Contains(rec.Body.String(), `"card":true`) || !strings.Contains(rec.Body.String(), `"thisMonthDone":true`) {
+		t.Fatalf("lista: %s", rec.Body)
+	}
+
+	in := `{"in":true,"card":true,"name":"X","amount":100,"day":5,"startMonth":"2026-10"}`
+	if rec := do(s, "POST", "/api/recurring", in, json, c); rec.Code != 400 {
+		t.Errorf("entrada no cartão = %d", rec.Code)
 	}
 }

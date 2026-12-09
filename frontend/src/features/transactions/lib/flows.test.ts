@@ -8,9 +8,14 @@ describe('toFlowInput', () => {
     expect(toFlowInput(f)).toEqual({
       input: {
         in: true, name: 'Desmame do aluguel', party: 'Mãe', amount: 400, step: 100, maxAmount: 1300, day: 10, startMonth: '2026-11',
-        installments: 0, payeeMatch: '',
+        installments: 0, payeeMatch: '', card: false,
       },
     })
+  })
+  it('só saída pode ser do cartão', () => {
+    const f = { ...emptyFlowForm(false, '2026-11'), name: 'Academia', amount: '100', card: true }
+    expect(toFlowInput(f)).toMatchObject({ input: { in: false, card: true } })
+    expect(toFlowInput({ ...f, in: true })).toMatchObject({ input: { in: true, card: false } })
   })
   it('recusa teto menor que o valor', () => {
     expect(toFlowInput({ ...emptyFlowForm(true, '2026-11'), name: 'x', amount: '500', maxAmount: '100' })).toEqual({
@@ -122,21 +127,29 @@ describe('flowMonthChips', () => {
   it('recorrência que acabou antes deste mês: nada a oferecer', () => {
     expect(flowMonthChips({ ...base, months: [m('2026-03')] }, '2026-06')).toEqual({ open: [], manual: [] })
   })
+  it('do cartão: sem "Já paguei" (sai na fatura), mas o marcado à mão ainda pode ser desfeito', () => {
+    const f = { ...base, card: true, months: [m('2026-11', true, true), m('2026-12')] }
+    expect(flowMonthChips(f, '2026-12')).toEqual({ open: [], manual: [m('2026-11', true, true)] })
+  })
 })
 
 describe('suggestionToFlowForm', () => {
   it('preenche o formulário a partir da sugestão, começando no 1º mês visto', () => {
     const s = {
-      key: 'IN:pix recebido telma', in: true, label: 'Pix recebido TELMA SOUZA', payeeMatch: 'pix recebido telma souza', amount: 500, day: 10,
+      key: 'IN:pix recebido telma', in: true, card: false, label: 'Pix recebido TELMA SOUZA', payeeMatch: 'pix recebido telma souza', amount: 500, day: 10,
       months: 3, firstMonth: '2026-10', lastDate: '2026-12-10',
     }
     expect(suggestionToFlowForm(s)).toEqual({
       in: true, name: 'TELMA SOUZA', party: '', amount: '500', step: '', maxAmount: '', day: '10', startMonth: '2026-10', installments: '',
-      payeeMatch: 'pix recebido telma souza',
+      payeeMatch: 'pix recebido telma souza', card: false,
     })
   })
+  it('sugestão do cartão vira recorrência do cartão', () => {
+    const s = { key: 'CARD:wellhub', in: false, card: true, label: 'Wellhub', payeeMatch: 'wellhub', amount: 100, day: 5, months: 6, firstMonth: '2026-07', lastDate: '2026-12-05' }
+    expect(suggestionToFlowForm(s)).toMatchObject({ in: false, card: true, name: 'Wellhub', startMonth: '2026-07' })
+  })
   it('sem nome que sobre depois de limpar, usa o trecho do extrato', () => {
-    const s = { key: 'OUT:pix', in: false, label: 'Pix enviado ', payeeMatch: 'pix enviado', amount: 10, day: 1, months: 2, firstMonth: '2026-11', lastDate: '2026-12-01' }
+    const s = { key: 'OUT:pix', in: false, card: false, label: 'Pix enviado ', payeeMatch: 'pix enviado', amount: 10, day: 1, months: 2, firstMonth: '2026-11', lastDate: '2026-12-01' }
     expect(suggestionToFlowForm(s).name).toBe('pix enviado')
   })
 })

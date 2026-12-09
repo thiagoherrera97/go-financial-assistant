@@ -62,7 +62,11 @@ func (i *Insights) RecurringFlows(ctx context.Context, now time.Time) ([]FlowIte
 	today := civilDay(now)
 	out := make([]FlowItem, len(flows))
 	for n, f := range flows {
-		moves, err := store.MovementsWith(ctx, f.PayeeMatch, f.StartMonth.AddDate(0, 0, -7))
+		find := store.MovementsWith
+		if f.Card {
+			find = store.CardPurchasesWith
+		}
+		moves, err := find(ctx, f.PayeeMatch, f.StartMonth.AddDate(0, 0, -7))
 		if err != nil {
 			return nil, err
 		}
@@ -71,7 +75,8 @@ func (i *Insights) RecurringFlows(ctx context.Context, now time.Time) ([]FlowIte
 	return out, nil
 }
 
-// RecurringSuggestions sugere recorrências a partir das transações de conta corrente dos últimos meses (debts.SuggestFlows).
+// RecurringSuggestions sugere recorrências a partir das transações de conta corrente e das compras do cartão dos últimos
+// meses (debts.SuggestFlows).
 func (i *Insights) RecurringSuggestions(ctx context.Context, now time.Time) ([]debts.FlowSuggestion, error) {
 	store := i.debtStore()
 	if store == nil {
@@ -288,6 +293,9 @@ func (i *Insights) overdraftView(ctx context.Context, v *DebtView, all []domain.
 	// Recorrências: as cadastradas valem; sem nenhuma cadastrada, o app adivinha pelo extrato.
 	if len(flows) > 0 {
 		for _, f := range flows {
+			if f.Flow.Card {
+				continue // sai na fatura, que a previsão já conta
+			}
 			in.Bills = append(in.Bills, debts.FlowLines(f.Flow, f.View, today, until)...)
 		}
 	} else {

@@ -13,16 +13,18 @@ export interface FlowForm {
   startMonth: string
   installments: string
   payeeMatch: string
+  /** Paga no cartão de crédito (só saída). */
+  card: boolean
 }
 
 export const emptyFlowForm = (isIn: boolean, startMonth: string): FlowForm => ({
-  in: isIn, name: '', party: '', amount: '', step: '', maxAmount: '', day: '10', startMonth, installments: '', payeeMatch: '',
+  in: isIn, name: '', party: '', amount: '', step: '', maxAmount: '', day: '10', startMonth, installments: '', payeeMatch: '', card: false,
 })
 
 export const flowToForm = (f: RecurringFlow): FlowForm => ({
   in: f.in, name: f.name, party: f.party, amount: String(f.amount), step: f.step ? String(f.step) : '',
   maxAmount: f.maxAmount ? String(f.maxAmount) : '', day: String(f.day), startMonth: f.startMonth,
-  installments: f.installments ? String(f.installments) : '', payeeMatch: f.payeeMatch,
+  installments: f.installments ? String(f.installments) : '', payeeMatch: f.payeeMatch, card: f.card,
 })
 
 const decimal = (s: string) => (s.trim() === '' ? 0 : s.includes(',') ? Number(s.replace(/\./g, '').replace(',', '.')) : Number(s))
@@ -42,7 +44,8 @@ export function toFlowInput(f: FlowForm): { input: FlowInput } | { error: string
   const installments = f.installments.trim() === '' ? 0 : Number(f.installments)
   if (!Number.isInteger(installments) || installments < 0 || installments > 120) return { error: 'Vezes: de 1 a 120, ou vazio se não tem fim' }
   return {
-    input: { in: f.in, name, party: f.party.trim(), amount, step, maxAmount, day, startMonth: f.startMonth, installments, payeeMatch: f.payeeMatch.trim() },
+    input: { in: f.in, name, party: f.party.trim(), amount, step, maxAmount, day, startMonth: f.startMonth, installments, payeeMatch: f.payeeMatch.trim(),
+      card: f.card && !f.in },
   }
 }
 
@@ -125,12 +128,12 @@ export function recurringFlowOf<F extends Pick<RecurringFlow, 'matches'>>(
   )
 }
 
-/** Quantos meses em aberto o card mostra para marcar à mão (os mais recentes). */
 /** Meses que o card oferece para marcar à mão: só o mês atual (today, AAAA-MM), se ainda está em aberto, e os já marcados
- * à mão, para desfazer. Meses antigos em aberto não aparecem: o que não veio, não veio. */
+ * à mão, para desfazer. Meses antigos em aberto não aparecem: o que não veio, não veio. A do cartão não tem "Já paguei":
+ * ela sai na fatura e não entra no "a pagar". */
 export function flowMonthChips(f: RecurringFlow, today: string): { open: FlowMonth[]; manual: FlowMonth[] } {
   const months = f.months ?? []
-  return { open: months.filter((m) => !m.done && m.month === today), manual: months.filter((m) => m.manual) }
+  return { open: f.card ? [] : months.filter((m) => !m.done && m.month === today), manual: months.filter((m) => m.manual) }
 }
 
 /** O formulário de recorrência montado a partir de uma sugestão: começa no 1º mês em que ela apareceu, para os meses que
@@ -142,5 +145,6 @@ export function suggestionToFlowForm(s: FlowSuggestion): FlowForm {
     amount: String(s.amount),
     day: String(s.day),
     payeeMatch: s.payeeMatch.slice(0, 200),
+    card: s.card && !s.in,
   }
 }

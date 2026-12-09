@@ -12,6 +12,7 @@ import (
 type debtFake struct {
 	debts     []domain.Debt
 	hits      []domain.MoneyMovement
+	cardHits  []domain.MoneyMovement
 	days      []domain.BalanceDay
 	bill      float64
 	outflows  []domain.MoneyMovement
@@ -48,6 +49,9 @@ func (f *fakeReader) DeleteDebt(_ context.Context, id uuid.UUID) (bool, error) {
 }
 func (f *fakeReader) MovementsWith(context.Context, string, time.Time) ([]domain.MoneyMovement, error) {
 	return f.debt.hits, f.err
+}
+func (f *fakeReader) CardPurchasesWith(context.Context, string, time.Time) ([]domain.MoneyMovement, error) {
+	return f.debt.cardHits, f.err
 }
 func (f *fakeReader) BalanceDays(context.Context, uuid.UUID, time.Time) ([]domain.BalanceDay, error) {
 	return f.debt.days, f.err

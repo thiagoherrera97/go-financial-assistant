@@ -52,6 +52,7 @@ type MoneyMovement struct {
 	Amount float64
 	Label  string
 	In     bool // entrada (recebido); falso = saída (enviado)
+	Card   bool // compra no cartão de crédito (falso = conta corrente)
 }
 
 // PayeeNames separa os nomes de PayeeMatch (";" ou quebra de linha), já normalizados com Fold; ignora os vazios.
@@ -95,6 +96,7 @@ type RecurringFlow struct {
 	StartMonth   time.Time // primeiro dia do mês da primeira ocorrência
 	Installments int
 	PayeeMatch   string      // nomes no extrato (Pix, boleto) separados por ";": o que casa e tem o valor do mês conta como feito
+	Card         bool        // saída paga no cartão (assinatura): casa com as compras do cartão e fica fora do "a pagar" e da previsão
 	Settled      []time.Time // meses (dia 1, UTC) marcados à mão como pagos/recebidos, sem transação reconhecida
 	CreatedAt    time.Time
 }

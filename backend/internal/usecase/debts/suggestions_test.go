@@ -89,3 +89,59 @@ func TestSuggestFlowsOutlierAndLimit(t *testing.T) {
 		t.Fatalf("limite: %d %+v", len(got), got[0])
 	}
 }
+
+func TestSuggestFlowsCard(t *testing.T) {
+	today := day(2026, 12, 9)
+	card := func(m, d int, amount float64, label string) domain.MoneyMovement {
+		mv := out(2026, m, d, amount, label)
+		mv.Card = true
+		return mv
+	}
+	moves := []domain.MoneyMovement{
+		// Assinatura no cartão: todo mês, mesmo valor.
+		card(10, 5, 100, "Wellhub Fulano"), card(11, 5, 100, "Wellhub Fulano"), card(12, 5, 100, "Wellhub Fulano"),
+		// Mesmo nome pago pela conta: é outra sugestão, com outra chave.
+		out(2026, 11, 20, 100, "Wellhub Fulano"), out(2026, 12, 20, 100, "Wellhub Fulano"),
+		// No cartão, duas no mesmo mês já é compra do dia a dia, e dois meses só é pouco.
+		card(10, 1, 30, "PASTELARIA"), card(11, 1, 30, "PASTELARIA"), card(11, 20, 30, "PASTELARIA"), card(12, 2, 30, "PASTELARIA"),
+		card(11, 3, 50, "LOJA X"), card(12, 3, 50, "LOJA X"),
+		// Já é recorrência do cartão.
+		card(10, 8, 40, "STREAMING"), card(11, 8, 40, "STREAMING"), card(12, 8, 40, "STREAMING"),
+	}
+	flows := []domain.RecurringFlow{{Name: "Streaming", Amount: 40, Card: true, PayeeMatch: "streaming"}}
+	got := SuggestFlows(moves, flows, nil, today)
+	if len(got) != 2 {
+		t.Fatalf("got %+v", got)
+	}
+	// As da conta corrente vêm antes.
+	if got[0].Key != "OUT:wellhub fulano" || got[0].Card {
+		t.Errorf("conta: %+v", got[0])
+	}
+	if got[1].Key != "CARD:wellhub fulano" || !got[1].Card || got[1].In || got[1].Months != 3 || got[1].Amount != 100 {
+		t.Errorf("cartão: %+v", got[1])
+	}
+	// Uma recorrência da conta com o mesmo nome não esconde a do cartão.
+	got = SuggestFlows(moves, []domain.RecurringFlow{{Name: "Academia", Amount: 100, PayeeMatch: "wellhub"}}, nil, today)
+	if len(got) != 2 || got[0].Key != "CARD:wellhub fulano" || got[1].Key != "CARD:streaming" {
+		t.Errorf("com recorrência da conta: %+v", got)
+	}
+}
+
+func TestSuggestFlowsCardQuota(t *testing.T) {
+	// As do cartão têm a própria cota: muitas assinaturas não tiram as da conta corrente da lista.
+	today := day(2026, 12, 9)
+	var moves []domain.MoneyMovement
+	for n := range 12 {
+		name := "ASSINATURA " + string(rune('A'+n))
+		for m := 10; m <= 12; m++ {
+			mv := out(2026, m, 5, float64(100+n), name)
+			mv.Card = true
+			moves = append(moves, mv)
+		}
+	}
+	moves = append(moves, out(2026, 11, 7, 16.45, "Pix VINDI"), out(2026, 12, 7, 16.45, "Pix VINDI"))
+	got := SuggestFlows(moves, nil, nil, today)
+	if len(got) != 1+cardMaxResults || got[0].Key != "OUT:pix vindi" || got[1].Amount != 111 {
+		t.Fatalf("got %d: %+v", len(got), got[:2])
+	}
+}

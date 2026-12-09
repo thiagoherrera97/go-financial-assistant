@@ -36,3 +36,6 @@
 /* Sugestão: nome e valor na 1ª linha, Criar / Dispensar embaixo do nome (cabe no celular). */
 .rec-suggestions .rec-flow { grid-template-columns: auto minmax(0, 1fr) auto; }
 .rec-suggestions .rec-actions { grid-column: 2 / -1; flex-wrap: wrap; }
+
+.rec-card-check { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rec-card-check input { width: auto; margin: 0; }

@@ -63,8 +63,8 @@ func expectedIncomes(salary []domain.SalaryStatus, flows []FlowItem, start, end,
 type ExpectedExpense = ExpectedIncome
 
 // ExpectedExpenses lista as saídas recorrentes previstas do ciclo key que ainda não saíram. Como nas receitas, ciclo
-// encerrado não tem previstas. As contas fixas do cartão não entram: já estão previstas na fatura, que conta nas despesas
-// do ciclo em que vence.
+// encerrado não tem previstas. As contas fixas do cartão (e as recorrências marcadas como do cartão) não entram: já estão
+// previstas na fatura, que conta nas despesas do ciclo em que vence.
 func (i *Insights) ExpectedExpenses(ctx context.Context, key, now time.Time) ([]ExpectedExpense, error) {
 	today := civilDay(now)
 	start, end := i.Cycles().Bounds(key)
@@ -86,7 +86,7 @@ func expectedFlows(flows []FlowItem, in bool, start, end, today time.Time) []Exp
 	var out []ExpectedIncome
 	for _, it := range flows {
 		f := it.Flow
-		if f.In != in {
+		if f.In != in || f.Card { // a do cartão sai na fatura, que já está nas despesas do ciclo
 			continue
 		}
 		done := map[time.Time]bool{}

@@ -73,7 +73,7 @@ func isBundle(f domain.RecurringFlow, m domain.MoneyMovement) bool {
 // claimedByOther: o nome da transação casa com outra recorrência do mesmo sentido.
 func claimedByOther(m domain.MoneyMovement, f domain.RecurringFlow, others []domain.RecurringFlow) bool {
 	for _, g := range others {
-		if g.ID != f.ID && g.In == m.In && domain.MatchesPayee(m.Label, g.PayeeMatch) {
+		if g.ID != f.ID && g.In == m.In && g.Card == f.Card && domain.MatchesPayee(m.Label, g.PayeeMatch) {
 			return true
 		}
 	}

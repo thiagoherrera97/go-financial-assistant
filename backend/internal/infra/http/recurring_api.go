@@ -26,6 +26,7 @@ type flowJSON struct {
 	StartMonth    string              `json:"startMonth"`
 	Installments  int                 `json:"installments"`
 	PayeeMatch    string              `json:"payeeMatch"`
+	Card          bool                `json:"card"`
 	Done          int                 `json:"done"`
 	ThisMonth     float64             `json:"thisMonth"`
 	Active        bool                `json:"active"`
@@ -52,7 +53,7 @@ func flowsJSON(list []insights.FlowItem) []flowJSON {
 		f, v := it.Flow, it.View
 		out[n] = flowJSON{
 			ID: f.ID.String(), In: f.In, Name: f.Name, Party: f.Party, Amount: f.Amount, Step: f.Step, MaxAmount: f.MaxAmount, Day: f.Day,
-			StartMonth: formatMonth(f.StartMonth), Installments: f.Installments, PayeeMatch: f.PayeeMatch,
+			StartMonth: formatMonth(f.StartMonth), Installments: f.Installments, PayeeMatch: f.PayeeMatch, Card: f.Card,
 			Done: v.Done, ThisMonth: v.ThisMonth, Active: v.Active, ThisMonthDone: v.ThisMonthDone, NextDate: dayString(v.NextDate),
 			NextAmount: v.NextAmount, Remaining: v.Remaining, Ended: v.Ended, Matches: movementsJSON(v.Matches),
 			Months: make([]flowMonthJSON, len(v.Months)),
@@ -76,10 +77,14 @@ type flowInput struct {
 	StartMonth   string  `json:"startMonth"`
 	Installments int     `json:"installments"`
 	PayeeMatch   string  `json:"payeeMatch"`
+	Card         bool    `json:"card"`
 }
 
 func flowFromInput(in flowInput, id uuid.UUID) (domain.RecurringFlow, error) {
-	f := domain.RecurringFlow{ID: id, In: in.In}
+	if in.Card && in.In {
+		return domain.RecurringFlow{}, badRequest("recorrência do cartão só pode ser saída")
+	}
+	f := domain.RecurringFlow{ID: id, In: in.In, Card: in.Card}
 	var err error
 	if f.Name, err = cleanText("name", in.Name, 1, 60); err != nil {
 		return f, err
@@ -230,6 +235,7 @@ func (a *api) setFlowMonth(w http.ResponseWriter, r *http.Request, settled bool)
 type flowSuggestionJSON struct {
 	Key        string  `json:"key"`
 	In         bool    `json:"in"`
+	Card       bool    `json:"card"`
 	Label      string  `json:"label"`
 	PayeeMatch string  `json:"payeeMatch"`
 	Amount     float64 `json:"amount"`
@@ -239,7 +245,7 @@ type flowSuggestionJSON struct {
 	LastDate   string  `json:"lastDate"`
 }
 
-// flowSuggestions (GET /api/recurring/suggestions): transações de conta corrente que se repetem com o mesmo nome e valor
+// flowSuggestions (GET /api/recurring/suggestions): transações de conta corrente e compras do cartão que se repetem com o mesmo nome e valor
 // parecido em meses diferentes e ainda não são recorrência.
 func (a *api) flowSuggestions(w http.ResponseWriter, r *http.Request) {
 	list, err := a.insights.RecurringSuggestions(r.Context(), a.localNow())
@@ -249,7 +255,7 @@ func (a *api) flowSuggestions(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]flowSuggestionJSON, len(list))
 	for n, s := range list {
-		out[n] = flowSuggestionJSON{Key: s.Key, In: s.In, Label: s.Label, PayeeMatch: s.PayeeMatch, Amount: s.Amount, Day: s.Day,
+		out[n] = flowSuggestionJSON{Key: s.Key, In: s.In, Card: s.Card, Label: s.Label, PayeeMatch: s.PayeeMatch, Amount: s.Amount, Day: s.Day,
 			Months: s.Months, FirstMonth: formatMonth(s.FirstMonth), LastDate: s.LastDate.Format(time.DateOnly)}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"suggestions": out})
@@ -263,7 +269,7 @@ func (a *api) dismissFlowSuggestion(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSONStrict(w, r, maxDebtBody, &in) {
 		return
 	}
-	if !(strings.HasPrefix(in.Key, "IN:") || strings.HasPrefix(in.Key, "OUT:")) || len(in.Key) > 300 || len(in.Key) < 4 {
+	if !(strings.HasPrefix(in.Key, "IN:") || strings.HasPrefix(in.Key, "OUT:") || strings.HasPrefix(in.Key, "CARD:")) || len(in.Key) > 300 || len(in.Key) < 4 {
 		writeError(w, http.StatusBadRequest, "key inválida")
 		return
 	}

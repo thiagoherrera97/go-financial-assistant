@@ -79,18 +79,28 @@ func (r *DebtsRepo) DeleteDebt(ctx context.Context, id uuid.UUID) (bool, error) 
 }
 
 func (r *DebtsRepo) MovementsWith(ctx context.Context, match string, from time.Time) ([]domain.MoneyMovement, error) {
+	return r.movementsWith(ctx, match, from, "BANK")
+}
+
+// CardPurchasesWith são as compras do cartão de crédito desde from cuja descrição traz algum dos nomes de match (as
+// recorrências pagas no cartão).
+func (r *DebtsRepo) CardPurchasesWith(ctx context.Context, match string, from time.Time) ([]domain.MoneyMovement, error) {
+	return r.movementsWith(ctx, match, from, "CREDIT")
+}
+
+func (r *DebtsRepo) movementsWith(ctx context.Context, match string, from time.Time, accountType string) ([]domain.MoneyMovement, error) {
 	if len(domain.PayeeNames(match)) == 0 {
 		return nil, nil
 	}
 	rows, err := r.db.Pool.Query(ctx, `
 		SELECT `+txDate+`::date, ABS(pay.amount), COALESCE(p.description, ''),
-		       p.kind = 'INCOME' OR (p.kind = 'TRANSFER' AND p.transfer_direction = 'IN')
+		       p.kind = 'INCOME' OR (p.kind = 'TRANSFER' AND p.transfer_direction = 'IN'), a.type = 'CREDIT'
 		FROM payments pay
 		JOIN purchases p ON p.id = pay.purchase_id
-		JOIN accounts a ON a.id = pay.account_id AND a.type = 'BANK'
-		WHERE pay.status != 'CANCELLED' AND `+txDate+`::date >= $1::date
+		JOIN accounts a ON a.id = pay.account_id AND a.type = $2
+		WHERE pay.status != 'CANCELLED' AND `+txDate+`::date >= $1::date AND (a.type = 'BANK' OR pay.amount > 0)
 		ORDER BY 1, pay.created_at
-	`, from)
+	`, from, accountType)
 	if err != nil {
 		return nil, fmt.Errorf("erro ao ler transferências: %w", err)
 	}
@@ -98,7 +108,7 @@ func (r *DebtsRepo) MovementsWith(ctx context.Context, match string, from time.T
 	var result []domain.MoneyMovement
 	for rows.Next() {
 		var m domain.MoneyMovement
-		if err := rows.Scan(&m.Date, &m.Amount, &m.Label, &m.In); err != nil {
+		if err := rows.Scan(&m.Date, &m.Amount, &m.Label, &m.In, &m.Card); err != nil {
 			return nil, fmt.Errorf("erro ao escanear transferência: %w", err)
 		}
 		// O filtro é em Go para ignorar acentos e maiúsculas do mesmo jeito que no resto do app.
