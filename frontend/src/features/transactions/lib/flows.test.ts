@@ -111,18 +111,16 @@ describe('recurringFlowOf', () => {
 describe('flowMonthChips', () => {
   const base = { id: 'f', in: false, name: 'Seguro', months: [] } as unknown as RecurringFlow
   const m = (month: string, done = false, manual = false) => ({ month, amount: 16.45, done, manual })
-  it('oferece os meses em aberto e os marcados à mão para desfazer', () => {
+  it('oferece só o mês atual em aberto e os marcados à mão para desfazer', () => {
     const f = { ...base, months: [m('2026-09'), m('2026-10', true, true), m('2026-11', true), m('2026-12')] }
-    expect(flowMonthChips(f)).toEqual({ open: [m('2026-09'), m('2026-12')], hidden: 0, manual: [m('2026-10', true, true)] })
+    expect(flowMonthChips(f, '2026-12')).toEqual({ open: [m('2026-12')], manual: [m('2026-10', true, true)] })
   })
-  it('mostra só os mais recentes em aberto e conta os que ficaram de fora', () => {
-    const months = ['01', '02', '03', '04', '05', '06', '07', '08'].map((n) => m(`2026-${n}`))
-    const chips = flowMonthChips({ ...base, months })
-    expect(chips.open.map((c) => c.month)).toEqual(['2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08'])
-    expect(chips.hidden).toBe(2)
+  it('meses antigos em aberto não aparecem', () => {
+    const months = ['01', '02', '03', '04', '05'].map((n) => m(`2026-${n}`))
+    expect(flowMonthChips({ ...base, months: [...months, m('2026-06', true)] }, '2026-06')).toEqual({ open: [], manual: [] })
   })
-  it('tudo em dia: nada a oferecer', () => {
-    expect(flowMonthChips({ ...base, months: [m('2026-11', true)] })).toEqual({ open: [], hidden: 0, manual: [] })
+  it('recorrência que acabou antes deste mês: nada a oferecer', () => {
+    expect(flowMonthChips({ ...base, months: [m('2026-03')] }, '2026-06')).toEqual({ open: [], manual: [] })
   })
 })
 

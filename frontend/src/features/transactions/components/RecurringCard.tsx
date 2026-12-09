@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowDownLeft, ArrowUpRight, CircleCheck, Clock, Lightbulb, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { formatBRL, formatMonthLong, formatMonthShort, shortDay } from '../../../shared/lib/format'
+import { currentMonth } from '../../../shared/lib/months'
 import { createFlow, deleteFlow, dismissFlowSuggestion, updateFlow, useFlowSuggestions, useRecurringFlows, type FlowInput, type RecurringFlow } from '../api'
 import { useRecurringDraft } from '../lib/recurringDraft'
 import { cleanPayee, emptyFlowForm, flowMonthChips, flowRule, flowToForm, suggestionToFlowForm, toFlowInput, type FlowForm } from '../lib/flows'
@@ -186,15 +187,12 @@ function Suggestions({ onCreate }: { onCreate: (form: FlowForm) => void }) {
 /** Meses em aberto com "Já paguei" / "Já recebi" e os marcados à mão com "Desfazer", para quando o banco não mostra o
  * pagamento com o nome e o valor esperados. */
 function FlowMonths({ flow: f }: { flow: RecurringFlow }) {
-  const { open, hidden, manual } = flowMonthChips(f)
+  // Mês do calendário (não o do ciclo do salário): é nele que a recorrência vence.
+  const [today] = useState(() => currentMonth(new Date()))
+  const { open, manual } = flowMonthChips(f, today)
   if (open.length === 0 && manual.length === 0) return null
   return (
     <div className="rec-months">
-      {open.length > 0 && (
-        <span className="tile-note">
-          Em aberto{hidden > 0 ? ` (e mais ${hidden} antes)` : ''}:
-        </span>
-      )}
       {open.map((m) => (
         <SettleFlowMonth key={m.month} flowId={f.id} month={m.month} in={f.in} suffix={formatMonthShort(m.month)}
           what={`${f.name} de ${formatMonthLong(m.month)}`} />

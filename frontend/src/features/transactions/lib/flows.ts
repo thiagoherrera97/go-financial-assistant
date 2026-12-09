@@ -126,14 +126,11 @@ export function recurringFlowOf<F extends Pick<RecurringFlow, 'matches'>>(
 }
 
 /** Quantos meses em aberto o card mostra para marcar à mão (os mais recentes). */
-export const MAX_OPEN_CHIPS = 6
-
-/** Meses que o card oferece para marcar à mão: os em aberto até o atual (os mais recentes, até MAX_OPEN_CHIPS, quantos
- * ficaram de fora em hidden) e os já marcados, para desfazer. */
-export function flowMonthChips(f: RecurringFlow): { open: FlowMonth[]; hidden: number; manual: FlowMonth[] } {
+/** Meses que o card oferece para marcar à mão: só o mês atual (today, AAAA-MM), se ainda está em aberto, e os já marcados
+ * à mão, para desfazer. Meses antigos em aberto não aparecem: o que não veio, não veio. */
+export function flowMonthChips(f: RecurringFlow, today: string): { open: FlowMonth[]; manual: FlowMonth[] } {
   const months = f.months ?? []
-  const open = months.filter((m) => !m.done)
-  return { open: open.slice(-MAX_OPEN_CHIPS), hidden: Math.max(0, open.length - MAX_OPEN_CHIPS), manual: months.filter((m) => m.manual) }
+  return { open: months.filter((m) => !m.done && m.month === today), manual: months.filter((m) => m.manual) }
 }
 
 /** O formulário de recorrência montado a partir de uma sugestão: começa no 1º mês em que ela apareceu, para os meses que
