@@ -1,4 +1,4 @@
-import type { FlowInput, RecurringFlow, Transaction } from '../api'
+import type { FlowInput, FlowMonth, RecurringFlow, Transaction } from '../api'
 import { shiftMonth } from '../../../shared/lib/months'
 
 /** O formulário guarda tudo como texto; toFlowInput valida e converte (a API valida de novo). */
@@ -123,4 +123,15 @@ export function recurringFlowOf<F extends Pick<RecurringFlow, 'matches'>>(
   return flows.find((f) =>
     f.matches.some((m) => m.in === isIn && m.date === t.date && m.label === t.description && Math.abs(m.amount - amount) < 0.005),
   )
+}
+
+/** Quantos meses em aberto o card mostra para marcar à mão (os mais recentes). */
+export const MAX_OPEN_CHIPS = 6
+
+/** Meses que o card oferece para marcar à mão: os em aberto até o atual (os mais recentes, até MAX_OPEN_CHIPS, quantos
+ * ficaram de fora em hidden) e os já marcados, para desfazer. */
+export function flowMonthChips(f: RecurringFlow): { open: FlowMonth[]; hidden: number; manual: FlowMonth[] } {
+  const months = f.months ?? []
+  const open = months.filter((m) => !m.done)
+  return { open: open.slice(-MAX_OPEN_CHIPS), hidden: Math.max(0, open.length - MAX_OPEN_CHIPS), manual: months.filter((m) => m.manual) }
 }

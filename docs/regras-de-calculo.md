@@ -172,6 +172,16 @@ Valores do mês atual são parciais. As telas que comparam com o mês anterior a
 
 O saldo vem do Pluggy (`/investments`, líquido de impostos) e é gravado a cada sincronização, formando o histórico do patrimônio. **Do mês da primeira sincronização em diante** o saldo ao fim de cada mês é exato (soma do último saldo gravado de cada posição). **Antes disso é estimado**, por posição: saldo do primeiro registro menos o que foi aplicado depois do mês (e antes desse registro), sem contar rendimentos; posição sem movimentação até o fim do mês ainda não existia e fica de fora; o saldo nunca é negativo. Posições que somem do Pluggy (resgatadas) ficam inativas com saldo zero. O saldo é gravado no **dia civil do fuso configurado** (`DIGEST_TIMEZONE`), então uma sincronização às 22h do último dia do mês conta nesse mês; saldos gravados antes dessa regra (dia UTC) não foram corrigidos.
 
+## Recorrências: quando um mês conta como pago ou recebido (`debts/flows.go`)
+
+As recorrências cadastradas em Transações (entradas e saídas de todo mês fora o salário) alimentam o "a receber", o "a pagar" e a previsão. Um mês da recorrência conta como feito, nesta ordem:
+
+1. **Marcado à mão** ("Já paguei" / "Já recebi", no card de recorrências ou na linha do "a pagar" / "a receber"): vale só para um mês em que a recorrência vale, não lança dinheiro e pode ser desfeito. Um pagamento do banco que caia nesse mês depois não conta de novo.
+2. **Transação do mês**: saída ou entrada de **conta corrente** (cartão não conta) cuja descrição traz um dos nomes de "nome no extrato" e cujo valor bate com o do mês, com até 2% (ou R$ 1) de diferença. Sendo a única com aquele nome no mês, a folga sobe para 35% (conta que varia, como seguro e luz). Cada mês conta uma vez.
+3. **Vários meses de uma vez**: uma transação que não fechou um mês sozinha e vale **pelo menos dois meses** (2 × o valor do 1º mês, com a folga de 2%) é repartida pelos meses em aberto: **primeiro o mês da própria transação**, depois **do mais antigo ao mais novo** desde o início da recorrência (paga os atrasados e adianta os próximos com o que sobrar). Assim uma conta que veio o dobro fecha o mês dela antes de um atrasado. Só conta mês inteiro: a sobra que não fecha um mês fica de fora e o mês continua em aberto. Respeita o número de vezes. Uma transação que vale entre 1 e 2 meses (ex.: 1,5) fora da folga não conta (use o "Já paguei").
+
+O card mostra os meses em aberto dos últimos 12 até o atual (os 6 mais recentes têm botão) e os marcados à mão. Os meses pagos adiantados saem do "a pagar" / "a receber" e da previsão.
+
 ## Conciliação com lançamentos manuais
 
 Ao sincronizar, uma transação do banco que ainda não existe é conciliada com um lançamento manual equivalente (mesmo tipo e valor): avulso, com até 3 dias de diferença; recorrente, no mesmo mês (a recorrência é gerada em dia fixo e o banco pode atrasar). Parcelados ficam de fora porque a data de cada parcela no cartão não é previsível. Se achar, vincula (e marca como pago); senão cria um lançamento novo.

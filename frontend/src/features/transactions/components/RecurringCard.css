@@ -17,3 +17,5 @@
 .rec-flow p { margin: 2px 0 0; }
 .rec-flow p svg { vertical-align: -2px; }
 .rec-flow-amount { font-weight: 600; color: var(--text-primary); white-space: nowrap; }
+.rec-months { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; }
+.rec-month-manual { display: inline-flex; align-items: center; gap: 4px; }

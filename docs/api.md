@@ -44,6 +44,8 @@ O app expõe uma API JSON sob `/api`, **somente leitura** (as únicas escritas, 
 | `PUT /api/vendors/plan` | nome do evento, dia do aporte (1 a 28) e onde está o guardado (`savingsBox` ou `savedManual`) |
 | `POST /api/vendors`, `PUT /api/vendors/{id}`, `DELETE /api/vendors/{id}` | cria (com `paid` opcional, que vira um pagamento de hoje; máx. 50), altera ou apaga um fornecedor e os pagamentos dele |
 | `POST /api/vendors/{id}/payments`, `DELETE /api/vendors/{id}/payments/{paymentId}` | lança um pagamento à mão (`amount` + `paidOn`) ou liga uma saída do extrato (`transactionId`: valor e data vêm dela; uma transação paga um fornecedor só, `409` se já ligada); ou remove |
+| `POST /api/recurring`, `PUT /api/recurring/{id}`, `DELETE /api/recurring/{id}` | cria (máx. 40), altera ou apaga uma recorrência (entrada ou saída de todo mês); a lista vem em `GET /api/debts` (`flows`, cada uma com `months`: os últimos até 12 meses, `done` e `manual`) |
+| `PUT /api/recurring/{id}/months/{AAAA-MM}`, `DELETE /api/recurring/{id}/months/{AAAA-MM}` | marca ou desmarca o mês como pago/recebido à mão ("Já paguei" / "Já recebi"); não lança dinheiro. `400` se a recorrência não vale nesse mês, `404` se ela não existe; só na mesma origem. `GET /api/transactions/expected-income` e `expected-expenses` trazem `flowId` e `month` nas recorrentes |
 | `GET /api/coach/preview?month=` | o que o Coach enviaria ao Gemini (mesmo JSON, com hash), sem enviar nada |
 | `POST /api/coach/analyze` | envia o que a prévia mostrou (o hash precisa bater) e devolve a análise da IA validada; só JSON na mesma origem, 3/min por IP, uma por vez |
 | `GET /api/coach/analyses?month=` | análises guardadas do mês, com as respostas que você deu |

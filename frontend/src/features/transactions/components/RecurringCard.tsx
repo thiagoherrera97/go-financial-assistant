@@ -2,10 +2,11 @@ import './RecurringCard.css'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowDownLeft, ArrowUpRight, CircleCheck, Clock, Pencil, Plus, Trash2 } from 'lucide-react'
-import { formatBRL, shortDay } from '../../../shared/lib/format'
+import { formatBRL, formatMonthLong, formatMonthShort, shortDay } from '../../../shared/lib/format'
 import { createFlow, deleteFlow, updateFlow, useRecurringFlows, type FlowInput, type RecurringFlow } from '../api'
 import { useRecurringDraft } from '../lib/recurringDraft'
-import { emptyFlowForm, flowRule, flowToForm, toFlowInput, type FlowForm } from '../lib/flows'
+import { emptyFlowForm, flowMonthChips, flowRule, flowToForm, toFlowInput, type FlowForm } from '../lib/flows'
+import { SettleFlowMonth } from './SettleFlowMonth'
 
 /** Entradas e saídas que se repetem todo mês fora o salário (aluguel, seguro, financiamento, Pix da família). Alimentam o
  * "a receber" e o "a pagar" de Transações e a previsão do cheque especial. */
@@ -77,6 +78,7 @@ export function RecurringCard() {
                     ) : null}
                     {!f.payeeMatch && ' · sem nome no extrato, o app não reconhece quando acontece'}
                   </p>
+                  <FlowMonths flow={f} />
                 </div>
                 <span className="rec-flow-amount">
                   {fmt(f.active ? f.thisMonth : f.nextAmount)}
@@ -123,6 +125,32 @@ export function RecurringCard() {
         </div>
       )}
     </section>
+  )
+}
+
+/** Meses em aberto com "Já paguei" / "Já recebi" e os marcados à mão com "Desfazer", para quando o banco não mostra o
+ * pagamento com o nome e o valor esperados. */
+function FlowMonths({ flow: f }: { flow: RecurringFlow }) {
+  const { open, hidden, manual } = flowMonthChips(f)
+  if (open.length === 0 && manual.length === 0) return null
+  return (
+    <div className="rec-months">
+      {open.length > 0 && (
+        <span className="tile-note">
+          Em aberto{hidden > 0 ? ` (e mais ${hidden} antes)` : ''}:
+        </span>
+      )}
+      {open.map((m) => (
+        <SettleFlowMonth key={m.month} flowId={f.id} month={m.month} in={f.in} suffix={formatMonthShort(m.month)}
+          what={`${f.name} de ${formatMonthLong(m.month)}`} />
+      ))}
+      {manual.map((m) => (
+        <span key={m.month} className="rec-month-manual">
+          <span className="tile-note">{formatMonthShort(m.month)} marcado à mão</span>
+          <SettleFlowMonth flowId={f.id} month={m.month} in={f.in} undo what={`${f.name} de ${formatMonthLong(m.month)}`} />
+        </span>
+      ))}
+    </div>
   )
 }
 

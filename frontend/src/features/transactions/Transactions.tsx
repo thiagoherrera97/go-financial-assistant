@@ -18,6 +18,7 @@ import type { TransactionGroup } from './api'
 import type { ExpectedIncome } from '../../shared/api/expectedIncome'
 import { Pager } from '../../shared/components/Pager'
 import { RecurringCard } from './components/RecurringCard'
+import { SettleFlowMonth } from './components/SettleFlowMonth'
 import { RecurringDraftProvider } from './components/RecurringDraft'
 import { signTone } from '../../shared/lib/tone'
 import { useSubcategoryCatalog } from '../../shared/api/subcategories'
@@ -307,6 +308,7 @@ function ExpectedList({ items, out = false }: { items: ExpectedIncome[]; out?: b
               </span>
             </span>
             <span className="expected-amount">{out ? '-' : '+'}{formatBRL(e.amount)}</span>
+            {e.flowId && e.month && <SettleFlowMonth flowId={e.flowId} month={e.month} in={!out} what={e.label} />}
           </li>
         ))}
       </ul>

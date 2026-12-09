@@ -103,6 +103,18 @@ export interface RecurringFlow {
   remaining: number
   ended: boolean
   matches: { date: string; amount: number; label: string; in: boolean }[]
+  /** Os últimos meses (até 12, até o atual) em que a recorrência vale, do mais antigo ao mais novo. */
+  months: FlowMonth[]
+}
+
+/** Um mês da recorrência: feito (o banco mostrou, sozinho ou num pagamento de vários meses, ou marcado à mão) ou em aberto. */
+export interface FlowMonth {
+  /** AAAA-MM */
+  month: string
+  amount: number
+  done: boolean
+  /** Marcado à mão com "Já paguei" / "Já recebi". */
+  manual: boolean
 }
 
 export interface FlowInput {
@@ -134,3 +146,7 @@ const flowBody = (method: string, input: FlowInput) => ({
 export const createFlow = (input: FlowInput) => request('/api/recurring', flowBody('POST', input))
 export const updateFlow = (id: string, input: FlowInput) => request(`/api/recurring/${encodeURIComponent(id)}`, flowBody('PUT', input))
 export const deleteFlow = (id: string) => request(`/api/recurring/${encodeURIComponent(id)}`, { method: 'DELETE' })
+/** Marca (settled) ou desmarca um mês (AAAA-MM) da recorrência como pago/recebido à mão. Não lança dinheiro: só tira o mês
+ * do "a pagar" / "a receber". */
+export const setFlowMonthSettled = (id: string, month: string, settled: boolean) =>
+  request(`/api/recurring/${encodeURIComponent(id)}/months/${encodeURIComponent(month)}`, { method: settled ? 'PUT' : 'DELETE' })

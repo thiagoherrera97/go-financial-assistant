@@ -9,6 +9,9 @@ export interface ExpectedIncome {
   amount: number
   /** A data passou e o crédito ainda não chegou do banco. */
   late: boolean
+  /** Só nas recorrentes: a recorrência e o mês (AAAA-MM), para marcar à mão como recebido ou pago. */
+  flowId?: string
+  month?: string
 }
 
 /** Receitas do ciclo que já se sabe que vão cair e ainda não chegaram (somem quando o crédito real sincroniza). */
