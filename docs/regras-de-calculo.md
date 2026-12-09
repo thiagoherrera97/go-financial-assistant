@@ -182,6 +182,17 @@ As recorrências cadastradas em Transações (entradas e saídas de todo mês fo
 
 O card mostra os meses em aberto dos últimos 12 até o atual (os 6 mais recentes têm botão) e os marcados à mão. Os meses pagos adiantados saem do "a pagar" / "a receber" e da previsão.
 
+### Sugestões de recorrência (`debts/suggestions.go`)
+
+O card de recorrências sugere o que parece conta de todo mês e ainda não foi cadastrado. Olha as transações de **conta corrente** dos últimos **6 meses** (contando o atual): despesas, entradas fora o salário e transferências não canceladas (as entre contas próprias ficam de fora). Agrupa por sentido e pela descrição sem acento, maiúscula, número nem pontuação (a data e o código que mudam todo mês não separam). Um grupo vira sugestão quando:
+
+- aparece em **pelo menos 2 meses diferentes** com valor a até **15% (ou R$ 1) da mediana** do grupo, mediana de **R$ 5 para cima** (IOF e tarifa de centavos ficam de fora) (um mês fora do padrão não derruba a sugestão, só não conta);
+- **no máximo 2 vezes em cada mês** (mais que isso é compra do dia a dia, como mercado e Uber);
+- a última vez foi **neste mês ou no anterior** (o que parou de acontecer não é sugerido);
+- **nenhuma recorrência do mesmo sentido** já reconhece essas transações pelo nome no extrato, e a sugestão **não foi dispensada**.
+
+Aparecem até 10, primeiro as que se repetiram em mais meses (e, empatadas, as de maior valor). **Criar** abre o formulário preenchido: nome limpo da descrição mais recente, valor (mediana dos meses parecidos), dia da última vez, começo no 1º mês em que apareceu (para os meses que já aconteceram contarem como feitos) e, como nome no extrato, o maior trecho sem números que aparece em todas as vezes. **Dispensar** some com ela para sempre.
+
 ## Conciliação com lançamentos manuais
 
 Ao sincronizar, uma transação do banco que ainda não existe é conciliada com um lançamento manual equivalente (mesmo tipo e valor): avulso, com até 3 dias de diferença; recorrente, no mesmo mês (a recorrência é gerada em dia fixo e o banco pode atrasar). Parcelados ficam de fora porque a data de cada parcela no cartão não é previsível. Se achar, vincula (e marca como pago); senão cria um lançamento novo.

@@ -1,11 +1,11 @@
 import './RecurringCard.css'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowDownLeft, ArrowUpRight, CircleCheck, Clock, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, CircleCheck, Clock, Lightbulb, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { formatBRL, formatMonthLong, formatMonthShort, shortDay } from '../../../shared/lib/format'
-import { createFlow, deleteFlow, updateFlow, useRecurringFlows, type FlowInput, type RecurringFlow } from '../api'
+import { createFlow, deleteFlow, dismissFlowSuggestion, updateFlow, useFlowSuggestions, useRecurringFlows, type FlowInput, type RecurringFlow } from '../api'
 import { useRecurringDraft } from '../lib/recurringDraft'
-import { emptyFlowForm, flowMonthChips, flowRule, flowToForm, toFlowInput, type FlowForm } from '../lib/flows'
+import { cleanPayee, emptyFlowForm, flowMonthChips, flowRule, flowToForm, suggestionToFlowForm, toFlowInput, type FlowForm } from '../lib/flows'
 import { SettleFlowMonth } from './SettleFlowMonth'
 
 /** Entradas e saídas que se repetem todo mês fora o salário (aluguel, seguro, financiamento, Pix da família). Alimentam o
@@ -24,7 +24,7 @@ export function RecurringCard() {
     if (draft) sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [draft])
   const refresh = () =>
-    Promise.all(['recurring-flows', 'debts', 'expected-income', 'expected-expenses'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })))
+    Promise.all(['recurring-flows', 'debts', 'expected-income', 'expected-expenses', 'recurring-suggestions'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })))
   const save = useMutation({
     mutationFn: (input: FlowInput) => (!draft && editing && typeof editing === 'object' ? updateFlow(editing.id, input) : createFlow(input)),
     onSuccess: () => {
@@ -118,12 +118,60 @@ export function RecurringCard() {
         </p>
       </div>
       {query.isError && <p className="state error">Não foi possível carregar as recorrências.</p>}
+      {recurring && <Suggestions onCreate={(form) => { save.reset(); setEditing(null); recurring.setDraft(form) }} />}
       {query.data && (
         <div className="rec-flow-groups">
           {group(true)}
           {group(false)}
         </div>
       )}
+    </section>
+  )
+}
+
+/** Transações que se repetem todo mês e ainda não são recorrência: "Criar" abre o formulário preenchido, "Dispensar" some
+ * com a sugestão para sempre. */
+function Suggestions({ onCreate }: { onCreate: (form: FlowForm) => void }) {
+  const query = useFlowSuggestions()
+  const queryClient = useQueryClient()
+  const dismiss = useMutation({
+    mutationFn: dismissFlowSuggestion,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['recurring-suggestions'] }),
+  })
+  const list = query.data ?? []
+  if (list.length === 0) return null
+  return (
+    <section className="rec-suggestions" aria-labelledby="rec-suggestions-title">
+      <h3 id="rec-suggestions-title">
+        <Lightbulb size={16} aria-hidden /> Sugestões <span className="tile-note">apareceram em mais de um mês e ainda não são recorrência</span>
+      </h3>
+      <ul className="rec-flow-list">
+        {list.map((s) => {
+          const name = cleanPayee(s.label) || s.payeeMatch
+          return (
+            <li key={s.key} className="rec-flow">
+              {s.in ? <ArrowDownLeft size={16} aria-label="entrada" /> : <ArrowUpRight size={16} aria-label="saída" />}
+              <div>
+                <strong>{name}</strong>
+                <p className="tile-note">
+                  {s.in ? 'Entrou' : 'Saiu'} em {s.months} meses · por volta do dia {s.day}
+                </p>
+              </div>
+              <span className="rec-flow-amount">{formatBRL(s.amount)}</span>
+              <span className="rec-actions">
+                <button type="button" className="btn btn-settle" aria-label={`Criar recorrência: ${name}`} onClick={() => onCreate(suggestionToFlowForm(s))}>
+                  <Plus size={14} aria-hidden /> Criar
+                </button>
+                <button type="button" className="btn btn-settle" aria-label={`Dispensar sugestão: ${name}`} disabled={dismiss.isPending}
+                  onClick={() => dismiss.mutate(s.key)}>
+                  <X size={14} aria-hidden /> Dispensar
+                </button>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      {dismiss.isError && <p className="state error" role="alert">Não deu para dispensar, tente de novo.</p>}
     </section>
   )
 }

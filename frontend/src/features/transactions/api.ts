@@ -150,3 +150,33 @@ export const deleteFlow = (id: string) => request(`/api/recurring/${encodeURICom
  * do "a pagar" / "a receber". */
 export const setFlowMonthSettled = (id: string, month: string, settled: boolean) =>
   request(`/api/recurring/${encodeURIComponent(id)}/months/${encodeURIComponent(month)}`, { method: settled ? 'PUT' : 'DELETE' })
+
+/** Transação de conta corrente que se repete com o mesmo nome e valor parecido em meses diferentes e ainda não é
+ * recorrência. */
+export interface FlowSuggestion {
+  /** Sentido + nome normalizado; é o que "Dispensar" grava. */
+  key: string
+  in: boolean
+  /** A descrição mais recente, como veio do banco. */
+  label: string
+  /** Trecho do nome que aparece em todas as vezes (vira o "nome no extrato"). */
+  payeeMatch: string
+  amount: number
+  day: number
+  /** Em quantos meses apareceu com valor parecido. */
+  months: number
+  /** AAAA-MM do primeiro desses meses. */
+  firstMonth: string
+  lastDate: string
+}
+
+export const useFlowSuggestions = () =>
+  useQuery({
+    queryKey: ['recurring-suggestions'],
+    queryFn: () => request<{ suggestions: FlowSuggestion[] }>('/api/recurring/suggestions'),
+    select: (data) => data.suggestions,
+  })
+
+/** Dispensa a sugestão para sempre. */
+export const dismissFlowSuggestion = (key: string) =>
+  request('/api/recurring/suggestions/dismiss', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) })

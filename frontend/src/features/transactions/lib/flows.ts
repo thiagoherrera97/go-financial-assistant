@@ -1,4 +1,4 @@
-import type { FlowInput, FlowMonth, RecurringFlow, Transaction } from '../api'
+import type { FlowInput, FlowMonth, FlowSuggestion, RecurringFlow, Transaction } from '../api'
 import { shiftMonth } from '../../../shared/lib/months'
 
 /** O formulário guarda tudo como texto; toFlowInput valida e converte (a API valida de novo). */
@@ -134,4 +134,16 @@ export function flowMonthChips(f: RecurringFlow): { open: FlowMonth[]; hidden: n
   const months = f.months ?? []
   const open = months.filter((m) => !m.done)
   return { open: open.slice(-MAX_OPEN_CHIPS), hidden: Math.max(0, open.length - MAX_OPEN_CHIPS), manual: months.filter((m) => m.manual) }
+}
+
+/** O formulário de recorrência montado a partir de uma sugestão: começa no 1º mês em que ela apareceu, para os meses que
+ * já aconteceram contarem como feitos. */
+export function suggestionToFlowForm(s: FlowSuggestion): FlowForm {
+  return {
+    ...emptyFlowForm(s.in, s.firstMonth),
+    name: (cleanPayee(s.label) || s.payeeMatch).slice(0, 60),
+    amount: String(s.amount),
+    day: String(s.day),
+    payeeMatch: s.payeeMatch.slice(0, 200),
+  }
 }

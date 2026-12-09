@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canMakeRecurring, recurringFlowOf, cleanPayee, emptyFlowForm, flowMonthChips, flowRule, toFlowInput, transactionToFlowForm } from './flows'
+import { canMakeRecurring, recurringFlowOf, cleanPayee, emptyFlowForm, flowMonthChips, flowRule, suggestionToFlowForm, toFlowInput, transactionToFlowForm } from './flows'
 import type { RecurringFlow } from '../api'
 
 describe('toFlowInput', () => {
@@ -123,5 +123,22 @@ describe('flowMonthChips', () => {
   })
   it('tudo em dia: nada a oferecer', () => {
     expect(flowMonthChips({ ...base, months: [m('2026-11', true)] })).toEqual({ open: [], hidden: 0, manual: [] })
+  })
+})
+
+describe('suggestionToFlowForm', () => {
+  it('preenche o formulário a partir da sugestão, começando no 1º mês visto', () => {
+    const s = {
+      key: 'IN:pix recebido telma', in: true, label: 'Pix recebido TELMA SOUZA', payeeMatch: 'pix recebido telma souza', amount: 500, day: 10,
+      months: 3, firstMonth: '2026-10', lastDate: '2026-12-10',
+    }
+    expect(suggestionToFlowForm(s)).toEqual({
+      in: true, name: 'TELMA SOUZA', party: '', amount: '500', step: '', maxAmount: '', day: '10', startMonth: '2026-10', installments: '',
+      payeeMatch: 'pix recebido telma souza',
+    })
+  })
+  it('sem nome que sobre depois de limpar, usa o trecho do extrato', () => {
+    const s = { key: 'OUT:pix', in: false, label: 'Pix enviado ', payeeMatch: 'pix enviado', amount: 10, day: 1, months: 2, firstMonth: '2026-11', lastDate: '2026-12-01' }
+    expect(suggestionToFlowForm(s).name).toBe('pix enviado')
   })
 })
