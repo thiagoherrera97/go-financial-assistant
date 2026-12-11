@@ -687,19 +687,74 @@ table.tx td { vertical-align: top; }
 @media (max-width: 899px) { .compose-fab-label { display: none; } .compose-fab { padding: 3px; } }
 .compose-head h2 { display: inline-flex; align-items: center; gap: 8px; }
 
-/* Capi: piscar de vez em quando, a tangerina balança e os brilhos acendem; nada disso com movimento reduzido. */
+/* Capi: viva e orgânica (respiração, cabeça, orelhinhas, focinho e humor); só transform/opacity na GPU e respeita movimento reduzido. */
+.capi .capi-body { transform-box: fill-box; transform-origin: center bottom; }
+.capi .capi-head { transform-box: fill-box; transform-origin: 50% 82%; }
+.capi .capi-ear-l { transform-box: fill-box; transform-origin: 85% 85%; }
+.capi .capi-ear-r { transform-box: fill-box; transform-origin: 15% 85%; }
+.capi .capi-snout { transform-box: fill-box; transform-origin: center; }
 .capi .capi-eyes { transform-box: fill-box; transform-origin: center; }
 @media (prefers-reduced-motion: no-preference) {
-  .capi-neutral .capi-eyes { animation: capi-blink 5s 1.5s infinite; }
-  .capi-happy .capi-orange { transform-box: fill-box; transform-origin: bottom center; animation: capi-wobble 2.4s ease-in-out 0.8s 2; }
-  .capi-happy .capi-spark { transform-box: fill-box; transform-origin: center; animation: capi-twinkle 1.6s ease-in-out 0.9s 3; }
-  .capi-happy .capi-spark-2 { animation-delay: 1.3s; }
-  .capi-worried .capi-sweat { animation: capi-sweat 2.2s ease-in 0.8s infinite; }
-  .compose-fab:hover .compose-fab-capi .capi { animation: capi-hop 0.5s cubic-bezier(0.34, 1.4, 0.64, 1); }
+  .capi .capi-body { animation: capi-breathe 3.4s ease-in-out infinite; }
+  .capi .capi-head { animation: capi-head-bob 4.2s ease-in-out infinite; }
+  .capi .capi-ear-l { animation: capi-ear-twitch 5.4s ease-in-out 0.6s infinite; }
+  .capi .capi-ear-r { animation: capi-ear-twitch-r 6.8s ease-in-out 2.1s infinite; }
+  .capi .capi-snout { animation: capi-sniff 4.6s ease-in-out 1.2s infinite; }
+
+  .capi-neutral .capi-eyes { animation: capi-blink 3.8s 1s infinite; }
+  .capi-happy .capi-body { animation: capi-happy-bounce 2.4s ease-in-out infinite; }
+  .capi-happy .capi-head { animation: capi-head-bob 2.8s ease-in-out infinite; }
+  .capi-happy .capi-orange { transform-box: fill-box; transform-origin: bottom center; animation: capi-wobble 2.2s ease-in-out infinite; }
+  .capi-happy .capi-spark { transform-box: fill-box; transform-origin: center; animation: capi-twinkle 1.8s ease-in-out infinite; }
+  .capi-happy .capi-spark-2 { animation-delay: 0.9s; }
+  .capi-worried .capi-body { animation: capi-breathe 2.2s ease-in-out infinite; }
+  .capi-worried .capi-head { animation: capi-worried-shiver 3.2s ease-in-out infinite; }
+  .capi-worried .capi-sweat { animation: capi-sweat 2.2s ease-in 0.4s infinite; }
+
+  .compose-fab:hover .compose-fab-capi .capi,
+  .compose-fab:active .compose-fab-capi .capi { animation: capi-hop 0.5s cubic-bezier(0.34, 1.4, 0.64, 1); }
 }
-@keyframes capi-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
-@keyframes capi-wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } }
-@keyframes capi-twinkle { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.5); opacity: 0.4; } }
+@keyframes capi-breathe {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-1.5px) scale(1.015, 0.988); }
+}
+@keyframes capi-happy-bounce {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  45% { transform: translateY(-3.5px) scale(0.985, 1.02); }
+  75% { transform: translateY(0.5px) scale(1.02, 0.98); }
+}
+@keyframes capi-head-bob {
+  0%, 100% { transform: rotate(-2.2deg) translateY(0); }
+  50% { transform: rotate(2.4deg) translateY(-1.5px); }
+}
+@keyframes capi-worried-shiver {
+  0%, 72%, 100% { transform: rotate(0) translateX(0); }
+  78% { transform: rotate(-1.5deg) translateX(-1px); }
+  84% { transform: rotate(1.5deg) translateX(1px); }
+  90% { transform: rotate(-1deg) translateX(-0.6px); }
+  95% { transform: rotate(1deg) translateX(0.6px); }
+}
+@keyframes capi-ear-twitch {
+  0%, 84%, 100% { transform: rotate(0); }
+  88% { transform: rotate(-14deg); }
+  92% { transform: rotate(4deg); }
+  96% { transform: rotate(-8deg); }
+}
+@keyframes capi-ear-twitch-r {
+  0%, 86%, 100% { transform: rotate(0); }
+  90% { transform: rotate(14deg); }
+  94% { transform: rotate(-4deg); }
+  97% { transform: rotate(8deg); }
+}
+@keyframes capi-sniff {
+  0%, 76%, 100% { transform: translateY(0) scale(1); }
+  82% { transform: translateY(-1.4px) scale(1.03, 0.96); }
+  88% { transform: translateY(0) scale(1); }
+  93% { transform: translateY(-1px) scale(1.02, 0.97); }
+}
+@keyframes capi-blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+@keyframes capi-wobble { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+@keyframes capi-twinkle { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; } 50% { transform: scale(0.55) rotate(18deg); opacity: 0.35; } }
 @keyframes capi-sweat { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(10px); opacity: 0; } }
 @keyframes capi-hop { 40% { transform: translateY(-5px) rotate(-6deg); } }
 .compose-scrim { position: fixed; inset: 0; z-index: 44; background: rgba(14, 8, 28, 0.32); }
