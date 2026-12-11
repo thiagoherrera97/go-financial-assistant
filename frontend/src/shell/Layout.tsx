@@ -6,6 +6,8 @@ import {
   Bot,
   Calculator,
   ChartPie,
+  Eye,
+  EyeOff,
   Gem,
   GitCompareArrows,
   Landmark,
@@ -13,6 +15,7 @@ import {
   LogOut,
   Menu,
   Moon,
+  Plus,
   ScanSearch,
   Scale,
   Search,
@@ -32,6 +35,7 @@ import { SyncControl } from '../shared/components/SyncControl'
 import { ComposeFab } from '../shared/components/ComposeFab'
 import { ComposeProvider } from '../shared/lib/compose'
 import { useCompose } from '../shared/lib/composeContext'
+import { useHideValues } from '../shared/lib/hideValues'
 import { prefetchRoute } from '../routes'
 import { applyRouteSEO } from '../shared/lib/seo'
 import { trackEvent, trackPageView } from '../shared/lib/tracking'
@@ -86,9 +90,61 @@ const SECTIONS: { title?: string; tone: string; items: Item[] }[] = [
 const MOBILE_DOCK: Item[] = [
   { to: '/', label: 'Painel', Icon: Landmark },
   { to: '/mes', label: 'Ciclo', Icon: FileSpreadsheet },
-  { to: '/transacoes', label: 'Extrato', Icon: ArrowLeftRight },
+  { to: '/transacoes', label: 'Transações', Icon: ArrowLeftRight },
   { to: '/faturas', label: 'Faturas', Icon: CreditCard },
 ]
+
+function isDockRoute(pathname: string): boolean {
+  return MOBILE_DOCK.some(({ to }) => (to === '/' ? pathname === '/' : pathname.startsWith(to)))
+}
+
+function useIsNarrow(): boolean {
+  const [narrow, setNarrow] = useState(() => (typeof window !== 'undefined' ? window.matchMedia('(max-width: 899px)').matches : false))
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 899px)')
+    const onChange = () => setNarrow(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  return narrow
+}
+
+function MobileBarActions({ pathname }: { pathname: string }) {
+  const { setOpen: setComposeOpen } = useCompose()
+  const { hidden, toggle } = useHideValues()
+  const EyeIcon = hidden ? EyeOff : Eye
+
+  return (
+    <span className="mobilebar-end">
+      <button
+        type="button"
+        className="icon-btn"
+        aria-label="Lançar uma transação"
+        onClick={() => {
+          trackEvent('compose_open')
+          setComposeOpen(true)
+        }}
+      >
+        <Plus size={22} aria-hidden="true" />
+      </button>
+      {pathname === '/' && (
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label={hidden ? 'Mostrar valores' : 'Ocultar valores'}
+          aria-pressed={hidden}
+          onClick={() => {
+            trackEvent('hide_values_toggle', undefined, hidden ? 0 : 1)
+            toggle()
+          }}
+        >
+          <EyeIcon size={20} aria-hidden="true" />
+        </button>
+      )}
+      <SyncControl compact />
+    </span>
+  )
+}
 
 function ComposePanelSlot() {
   const { open } = useCompose()
@@ -151,14 +207,17 @@ export function Layout({ children }: { children: ReactNode }) {
   const owner = me?.name?.trim() ?? ''
   const screen = screenLabel(pathname)
 
-  // Atualiza título, meta description, Open Graph, canonical e registra pageview a cada navegação.
+  // Atualiza título, meta description, Open Graph, canonical, registra pageview e volta ao topo a cada navegação.
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
     applyRouteSEO(pathname, owner)
     trackPageView(pathname)
   }, [pathname, owner])
 
   const [open, setOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const isNarrow = useIsNarrow()
+  const moreActive = !isDockRoute(pathname)
 
   // Em telas estreitas o menu é uma gaveta: Esc fecha.
   useEffect(() => {
@@ -202,10 +261,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </a>
       <div className="app">
         <header className="mobilebar">
-          <button type="button" className="icon-btn" aria-label="Abrir menu" aria-expanded={open} aria-controls="sidebar" onClick={() => setOpen(true)}>
-            <Menu size={22} aria-hidden="true" />
-          </button>
-          {/* No celular o topo diz a tela atual e de quem é o app (o título da página some ao rolar). */}
+          {/* No celular o topo diz a tela atual e de quem é o app; o menu fica no botão "Mais" na barra inferior. */}
           <span className="mobilebar-title">
             <span className="brand-mark" aria-hidden="true">{owner ? owner.charAt(0).toUpperCase() : 'F'}</span>
             <span className="mobilebar-text">
@@ -213,14 +269,12 @@ export function Layout({ children }: { children: ReactNode }) {
               <small>{owner ? `FinAssist de ${owner}` : 'FinAssist'}</small>
             </span>
           </span>
-          <span className="mobilebar-end">
-            <SyncControl compact />
-          </span>
+          <MobileBarActions pathname={pathname} />
         </header>
 
         {open && <div className="scrim" onClick={() => setOpen(false)} aria-hidden="true" />}
 
-        <aside id="sidebar" className={`sidebar ${open ? 'is-open' : ''}`}>
+        <aside id="sidebar" className={`sidebar ${open ? 'is-open' : ''}`} inert={isNarrow && !open ? true : undefined}>
           <div className="side-brand">
             <span className="brand">
               <span className="brand-mark" aria-hidden="true">{owner ? owner.charAt(0).toUpperCase() : 'F'}</span>
@@ -323,11 +377,11 @@ export function Layout({ children }: { children: ReactNode }) {
           ))}
           <button
             type="button"
-            className="bottom-nav-link"
+            className={`bottom-nav-link ${moreActive || open ? 'active' : ''}`}
             aria-label="Mais telas"
             aria-expanded={open}
             aria-controls="sidebar"
-            onClick={() => setOpen(true)}
+            onClick={() => setOpen((v) => !v)}
           >
             <Menu size={20} aria-hidden="true" />
             <span>Mais</span>

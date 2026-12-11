@@ -529,8 +529,8 @@ table.tx td { vertical-align: top; }
 .app { min-height: 100vh; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.0625rem; letter-spacing: -0.02em; }
 .brand-mark { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--accent); color: var(--on-accent); font-size: 0.9375rem; font-weight: 750; letter-spacing: -0.04em; }
-.sidebar { display: flex; flex-direction: column; gap: 12px; width: 256px; padding: 20px 14px; background: var(--surface); border-right: 1px solid var(--border);
-  position: fixed; inset: 0 auto 0 0; overflow-y: auto; z-index: 30; transform: translateX(-100%); transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+.sidebar { display: flex; flex-direction: column; gap: 12px; width: 256px; padding: max(20px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom)); background: var(--surface); border-right: 1px solid var(--border);
+  position: fixed; inset: 0 auto 0 0; overflow-y: auto; overscroll-behavior: contain; z-index: 42; transform: translateX(-100%); transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
 .sidebar.is-open { transform: none; box-shadow: 8px 0 40px rgba(20, 10, 40, 0.25); }
 .side-brand { display: flex; align-items: center; justify-content: space-between; padding: 2px 8px 8px; }
 .side-nav { display: flex; flex-direction: column; gap: 18px; flex: 1; }
@@ -580,7 +580,7 @@ table.tx td { vertical-align: top; }
 .icon-btn { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; cursor: pointer; color: var(--text-primary); transition: background-color 0.15s ease; }
 .icon-btn:hover { background: var(--surface-2); }
 .icon-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.scrim { position: fixed; inset: 0; z-index: 25; background: rgba(14, 8, 28, 0.5); }
+.scrim { position: fixed; inset: 0; z-index: 40; background: rgba(14, 8, 28, 0.5); }
 
 @media (min-width: 900px) {
   .app { display: grid; grid-template-columns: 256px minmax(0, 1fr); }
@@ -595,7 +595,7 @@ table.tx td { vertical-align: top; }
 }
 
 /* Sincronização global (menu lateral e barra do celular) */
-.mobilebar-end { margin-left: auto; }
+.mobilebar-end { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; flex: none; }
 .sync-control { display: grid; gap: 8px; padding: 0 0 4px; }
 .sync-btn { width: 100%; }
 .sync-status { font-size: 0.75rem; color: var(--text-muted); display: grid; gap: 4px; padding: 0 8px; }
@@ -673,7 +673,7 @@ table.tx td { vertical-align: top; }
 .page-head .page-title { margin-bottom: 20px; }
 .compose-fab {
   all: unset; box-sizing: border-box; cursor: pointer;
-  position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); z-index: 40;
+  position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); z-index: 32;
   display: inline-flex; align-items: center; gap: 10px; padding: 4px; border-radius: 999px;
   background: var(--accent); color: var(--on-accent); font-weight: 650; font-size: 0.9375rem;
   box-shadow: 0 4px 10px rgba(35, 20, 70, 0.18), 0 14px 32px color-mix(in srgb, var(--accent) 30%, transparent);
@@ -684,7 +684,7 @@ table.tx td { vertical-align: top; }
 .compose-fab-capi .capi { margin-top: 2px; }
 .compose-fab-plus { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 3px var(--accent); }
 .compose-fab-label { padding-right: 16px; }
-@media (max-width: 899px) { .compose-fab-label { display: none; } .compose-fab { padding: 3px; } }
+@media (max-width: 899px) { .compose-fab { display: none; } }
 .compose-head h2 { display: inline-flex; align-items: center; gap: 8px; }
 
 /* Capi: viva e orgânica (respiração, cabeça, orelhinhas, focinho e humor); só transform/opacity na GPU e respeita movimento reduzido. */
@@ -790,8 +790,6 @@ table.tx td { vertical-align: top; }
 @keyframes compose-pulse { 50% { opacity: 0.35; } }
 @media (max-width: 640px) {
   .compose { right: 0; bottom: 0; left: 0; width: 100%; height: min(78dvh, 620px); border-radius: var(--r-lg) var(--r-lg) 0 0; }
-  .compose-fab { right: 16px; bottom: calc(74px + env(safe-area-inset-bottom)); }
-  .content { padding-bottom: calc(148px + env(safe-area-inset-bottom)); }
 }
 
 /* Acessibilidade: pular direto para o conteúdo principal via teclado */
@@ -816,6 +814,7 @@ table.tx td { vertical-align: top; }
   margin-left: auto; padding: 2px 6px; border-radius: 6px; background: var(--surface);
   border: 1px solid var(--border); font-family: inherit; font-size: 0.75rem; color: var(--text-secondary);
 }
+@media (max-width: 899px), (pointer: coarse) { .side-search kbd { display: none; } }
 
 /* Command Palette (⌘K) */
 .cmd-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(14, 8, 28, 0.36); backdrop-filter: blur(2px); }
@@ -849,7 +848,7 @@ table.tx td { vertical-align: top; }
 .bottom-nav { display: none; }
 @media (max-width: 899px) {
   .bottom-nav {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 35;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     background: color-mix(in srgb, var(--surface) 94%, transparent);
@@ -865,8 +864,8 @@ table.tx td { vertical-align: top; }
   }
   .bottom-nav-link.active { color: var(--accent-ink); background: var(--accent-soft); font-weight: 650; }
   .bottom-nav-link:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-  .compose-fab { bottom: calc(74px + env(safe-area-inset-bottom)); }
-  .content { padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
+  .content { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .route-fallback { padding: 24px 20px; }
 }
 
 /* Skeletons sem CLS durante carregamento sob demanda */
