@@ -261,14 +261,21 @@ export function Layout({ children }: { children: ReactNode }) {
       </a>
       <div className="app">
         <header className="mobilebar">
-          {/* No celular o topo diz a tela atual e de quem é o app; o menu fica no botão "Mais" na barra inferior. */}
-          <span className="mobilebar-title">
+          {/* No celular tocar na marca/título no canto superior esquerdo abre ou fecha a gaveta lateral. */}
+          <button
+            type="button"
+            className="mobilebar-title"
+            aria-label={open ? 'Fechar menu' : 'Abrir menu'}
+            aria-expanded={open}
+            aria-controls="sidebar"
+            onClick={() => setOpen((v) => !v)}
+          >
             <span className="brand-mark" aria-hidden="true">{owner ? owner.charAt(0).toUpperCase() : 'F'}</span>
             <span className="mobilebar-text">
               <strong>{screen || 'FinAssist'}</strong>
               <small>{owner ? `FinAssist de ${owner}` : 'FinAssist'}</small>
             </span>
-          </span>
+          </button>
           <MobileBarActions pathname={pathname} />
         </header>
 
