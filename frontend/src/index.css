@@ -1326,3 +1326,23 @@ a, button, summary, .tile-link, .bal-rail-item, .bal-upcoming-row, .cb-row.is-cl
     100% { transform: scale(1, 1) translateY(0) rotate(0deg); }
   }
 }
+
+/* Indicador elástico "Puxar para sincronizar" no celular */
+.ptr-pill {
+  position: fixed; top: max(62px, calc(env(safe-area-inset-top) + 52px)); left: 50%; z-index: 30;
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 10px;
+  border-radius: 999px; pointer-events: none;
+  background: var(--glass-bg);
+  backdrop-filter: saturate(200%) blur(20px); -webkit-backdrop-filter: saturate(200%) blur(20px);
+  border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
+  font-size: 0.78rem; font-weight: 650; color: var(--text-secondary); white-space: nowrap;
+}
+.ptr-pill.is-ready {
+  color: var(--accent-ink);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--glass-border));
+}
+.review-zero {
+  display: flex; align-items: center; gap: 14px; padding: 18px 20px;
+}
+.review-zero strong { font-size: 0.98rem; }
+.review-zero p { margin: 2px 0 0; }

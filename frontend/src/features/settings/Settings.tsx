@@ -9,6 +9,7 @@ import { SettingsAudit } from './components/SettingsAudit'
 import { TEST_TARGET, changedValues, currentValue, needsConfirmation } from './lib/settings'
 import { applyOwnTransfers, requestConfirmCode, resetSetting, restartApp, saveSettings, testConnection, useSettings } from './api'
 import { ApiError } from '../../shared/api/request'
+import { showToast } from '../../shared/lib/toast'
 import type { OwnTransfers, Proof, SettingGroup } from './api'
 
 const errorMessage = (e: unknown) => (e instanceof ApiError ? e.message : 'Não foi possível concluir. Tente de novo.')
@@ -75,6 +76,7 @@ export default function Settings() {
       await save.mutateAsync({ values, proof })
       setPending(null)
       setNotice({ group: group.id, ok: true, text: 'Salvo.' })
+      showToast(`${group.title} salvo!`, 'ok', 2400)
     } catch (e) {
       if (proof) setPwError(errorMessage(e))
       else setNotice({ group: group.id, ok: false, text: errorMessage(e) })
@@ -128,6 +130,7 @@ export default function Settings() {
     try {
       const res = await test.mutateAsync(target)
       setNotice({ group: group.id, ok: res.ok, text: res.message })
+      showToast(res.message, res.ok ? 'ok' : 'bad', 3200)
     } catch (e) {
       setNotice({ group: group.id, ok: false, text: errorMessage(e) })
     }

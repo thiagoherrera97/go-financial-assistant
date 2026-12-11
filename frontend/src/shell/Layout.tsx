@@ -15,6 +15,7 @@ import {
   Menu,
   Moon,
   Plus,
+  RefreshCw,
   ScanSearch,
   Scale,
   Search,
@@ -38,10 +39,13 @@ import { ComposeFab } from '../shared/components/ComposeFab'
 import { ComposeProvider } from '../shared/lib/compose'
 import { useCompose } from '../shared/lib/composeContext'
 import { useHideValues } from '../shared/lib/hideValues'
+import { showToast } from '../shared/lib/toast'
+import { useSync } from '../shared/lib/useSync'
 import { prefetchRoute } from '../routes'
 import { applyRouteSEO } from '../shared/lib/seo'
 import { trackEvent, trackPageView } from '../shared/lib/tracking'
 import { useDrawerSwipe } from './useDrawerSwipe'
+import { usePullToRefresh } from './usePullToRefresh'
 
 const LazyComposePanel = lazy(() => import('../shared/components/ComposePanel').then((m) => ({ default: m.ComposePanel })))
 const LazyCommandPalette = lazy(() => import('./CommandPalette'))
@@ -165,11 +169,17 @@ function CommandPaletteTrigger({
   setPaletteOpen,
   theme,
   onToggleTheme,
+  privacyHidden,
+  onTogglePrivacy,
+  onTriggerSync,
 }: {
   paletteOpen: boolean
   setPaletteOpen: (open: boolean) => void
   theme: 'light' | 'dark'
   onToggleTheme: () => void
+  privacyHidden: boolean
+  onTogglePrivacy: () => void
+  onTriggerSync: () => void
 }) {
   const { setOpen: setComposeOpen } = useCompose()
 
@@ -195,6 +205,9 @@ function CommandPaletteTrigger({
         items={paletteItems}
         theme={theme}
         onToggleTheme={onToggleTheme}
+        privacyHidden={privacyHidden}
+        onTogglePrivacy={onTogglePrivacy}
+        onTriggerSync={onTriggerSync}
         onOpenCompose={() => setComposeOpen(true)}
       />
     </Suspense>
@@ -224,8 +237,28 @@ export function Layout({ children }: { children: ReactNode }) {
   const [scrolled, setScrolled] = useState(false)
   const isNarrow = useIsNarrow()
   const sidebarRef = useRef<HTMLElement>(null)
+  const sync = useSync()
   const dragging = useDrawerSwipe({ enabled: isNarrow && !paletteOpen, open, setOpen, sidebarRef })
   const moreActive = !isDockRoute(pathname)
+
+  function triggerGlobalSync() {
+    if (sync.pending) return
+    trackEvent('sync_trigger')
+    sync.mutate(undefined, {
+      onSuccess: (r) => {
+        const news = r.inserted === 0 ? 'Tudo em dia · nada novo' : `${r.inserted} ${r.inserted === 1 ? 'lançamento novo' : 'lançamentos novos'}`
+        const msg = r.reconciled > 0 ? `${news}, ${r.reconciled} conciliado(s)` : news
+        showToast(r.partial ? `${msg} (alguns bancos falharam)` : msg, r.partial ? 'info' : 'ok', 3500)
+      },
+      onError: () => showToast('Não foi possível sincronizar agora.', 'bad', 3600),
+    })
+  }
+
+  const ptr = usePullToRefresh({
+    enabled: isNarrow && !open && !paletteOpen,
+    busy: sync.pending,
+    onTrigger: triggerGlobalSync,
+  })
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12)
@@ -393,8 +426,23 @@ export function Layout({ children }: { children: ReactNode }) {
         </aside>
 
         <main id="main-content" className="content">
+          {ptr.pull > 10 && (
+            <div
+              className={`ptr-pill ${ptr.ready ? 'is-ready' : ''}`}
+              style={{ transform: `translate(-50%, ${ptr.pull - 26}px) scale(${0.86 + ptr.progress * 0.14})`, opacity: Math.min(1, ptr.progress * 1.25) }}
+              aria-hidden="true"
+            >
+              <Capi mood={ptr.ready ? 'happy' : 'neutral'} size={26} />
+              <RefreshCw size={14} style={{ transform: `rotate(${ptr.progress * 210}deg)` }} />
+              <span>{ptr.ready ? 'Solte para sincronizar' : 'Puxe para sincronizar'}</span>
+            </div>
+          )}
           {/* A chave remonta o miolo a cada tela: a entrada (.route) só anima na troca de página. */}
-          <div className="container route" key={pathname}>
+          <div
+            className="container route"
+            key={pathname}
+            style={ptr.pull > 0 ? { transform: `translateY(${Math.round(ptr.pull * 0.45)}px)`, transition: 'none' } : undefined}
+          >
             {children}
           </div>
         </main>
@@ -441,6 +489,12 @@ export function Layout({ children }: { children: ReactNode }) {
           setPaletteOpen={setPaletteOpen}
           theme={theme}
           onToggleTheme={handleThemeToggle}
+          privacyHidden={privacyHidden}
+          onTogglePrivacy={() => {
+            trackEvent('hide_values_toggle', undefined, privacyHidden ? 0 : 1)
+            togglePrivacy()
+          }}
+          onTriggerSync={triggerGlobalSync}
         />
       </div>
     </ComposeProvider>

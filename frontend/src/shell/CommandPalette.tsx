@@ -1,4 +1,4 @@
-import { Search, Sparkles, Sun, Moon, X, type LucideIcon } from 'lucide-react'
+import { Eye, EyeOff, RefreshCw, Search, Sparkles, Sun, Moon, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { prefetchRoute } from '../routes'
@@ -17,6 +17,9 @@ interface Props {
   items: PaletteNavItem[]
   theme: 'light' | 'dark'
   onToggleTheme: () => void
+  privacyHidden: boolean
+  onTogglePrivacy: () => void
+  onTriggerSync: () => void
   onOpenCompose: () => void
 }
 
@@ -27,7 +30,17 @@ function normalize(s: string) {
     .replace(/[\u0300-\u036f]/g, '')
 }
 
-export default function CommandPalette({ open, onClose, items, theme, onToggleTheme, onOpenCompose }: Props) {
+export default function CommandPalette({
+  open,
+  onClose,
+  items,
+  theme,
+  onToggleTheme,
+  privacyHidden,
+  onTogglePrivacy,
+  onTriggerSync,
+  onOpenCompose,
+}: Props) {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
@@ -62,6 +75,28 @@ export default function CommandPalette({ open, onClose, items, theme, onToggleTh
         onHover: undefined,
       },
       {
+        id: 'act:sync',
+        label: 'Sincronizar bancos agora',
+        hint: 'Ação rápida',
+        Icon: RefreshCw,
+        onSelect: () => {
+          onClose()
+          onTriggerSync()
+        },
+        onHover: undefined,
+      },
+      {
+        id: 'act:privacy',
+        label: privacyHidden ? 'Mostrar valores (sair do modo privacidade)' : 'Ocultar valores (modo privacidade)',
+        hint: 'Privacidade',
+        Icon: privacyHidden ? Eye : EyeOff,
+        onSelect: () => {
+          onTogglePrivacy()
+          onClose()
+        },
+        onHover: undefined,
+      },
+      {
         id: 'act:theme',
         label: theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro',
         hint: 'Aparência',
@@ -78,7 +113,7 @@ export default function CommandPalette({ open, onClose, items, theme, onToggleTh
     const all = [...navEntries, ...quickEntries]
     if (!q) return all
     return all.filter((e) => normalize(`${e.label} ${e.hint}`).includes(q))
-  }, [items, navigate, onClose, onOpenCompose, onToggleTheme, query, theme])
+  }, [items, navigate, onClose, onOpenCompose, onTogglePrivacy, onToggleTheme, onTriggerSync, privacyHidden, query, theme])
 
   useEffect(() => {
     if (!open) return

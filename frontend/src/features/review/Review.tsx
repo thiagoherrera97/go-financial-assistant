@@ -4,6 +4,7 @@ import { Eye, EyeOff, Grid3x3, Scale, Scissors, Sparkles, StickyNote } from 'luc
 import { useState, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { CategoryChip } from '../../shared/components/CategoryChip'
+import { Capi } from '../../shared/components/Capi'
 import { HeatMatrix } from './components/HeatMatrix'
 import { MonthFilter } from '../../shared/components/MonthFilter'
 import { QueryState } from '../../shared/components/QueryState'
@@ -11,6 +12,7 @@ import { SavingsPanel } from './components/SavingsPanel'
 import { EssentialList } from './components/EssentialList'
 import { categoryVisual } from '../../shared/lib/categoryVisual'
 import { formatMonthTitle } from '../../shared/lib/format'
+import { showToast } from '../../shared/lib/toast'
 import { candidateDetail, candidateName, countByKind, KIND_META, KIND_ORDER, savingText, transactionsLink, visibleCandidates } from './lib/review'
 import { canDecide } from './lib/savings'
 import { parseTab, type ReviewTab } from './lib/tabs'
@@ -35,13 +37,17 @@ export default function Review() {
 
   const dismiss = useMutation({
     mutationFn: ({ c, dismissed }: { c: ReviewCandidate; dismissed: boolean }) => setDismissal(c.kind, c.key, dismissed),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['review'] }),
+    onSuccess: (_data, { dismissed }) => {
+      showToast(dismissed ? 'Sugestão dispensada' : 'Sugestão restaurada', 'info', 2000)
+      return queryClient.invalidateQueries({ queryKey: ['review'] })
+    },
   })
 
   // "Cancelei" também dispensa a sugestão e passa a contar na economia realizada.
   const decide = useMutation({
     mutationFn: (c: ReviewCandidate) => setDecision(c.kind, c.key, month, true),
     onSuccess: () => {
+      showToast('Economia registrada! A Capi comemorou.', 'ok', 2800)
       queryClient.invalidateQueries({ queryKey: ['review'] })
       queryClient.invalidateQueries({ queryKey: ['savings'] })
       queryClient.invalidateQueries({ queryKey: ['coach-preview'] })
@@ -111,7 +117,17 @@ export default function Review() {
                   </p>
                 )}
                 {list.length === 0 ? (
-                  <p className="state">{showDismissed ? 'Nenhuma sugestão dispensada.' : 'Nenhuma sugestão desse tipo neste mês.'}</p>
+                  showDismissed ? (
+                    <p className="state">Nenhuma sugestão dispensada.</p>
+                  ) : (
+                    <div className="card review-zero">
+                      <Capi mood="happy" size={68} />
+                      <div>
+                        <strong>Nada fora do padrão aqui!</strong>
+                        <p className="tile-note">Nenhuma sugestão de corte desse tipo neste mês.</p>
+                      </div>
+                    </div>
+                  )
                 ) : (
                   <div className="bill-grid">
                     {list.map((c) => (
