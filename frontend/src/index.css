@@ -603,6 +603,7 @@ table.tx td { vertical-align: top; }
 .sidebar { display: flex; flex-direction: column; gap: 12px; width: 256px; padding: max(20px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom)); background: var(--surface); border-right: 1px solid var(--border);
   position: fixed; inset: 0 auto 0 0; overflow-y: auto; overscroll-behavior: contain; z-index: 42; transform: translateX(-100%); transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
 .sidebar.is-open { transform: none; box-shadow: 8px 0 40px rgba(20, 10, 40, 0.25); }
+.sidebar.is-dragging { transition: none; box-shadow: 8px 0 40px rgba(20, 10, 40, 0.25); }
 .side-brand { display: flex; align-items: center; justify-content: space-between; padding: 2px 8px 8px; }
 .side-nav { display: flex; flex-direction: column; gap: 18px; flex: 1; }
 .side-section { display: flex; flex-direction: column; gap: 2px; }

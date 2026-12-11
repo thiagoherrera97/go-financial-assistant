@@ -27,7 +27,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { useTheme } from '../shared/lib/theme'
 import { logout, useMe } from '../features/auth/api'
@@ -39,6 +39,7 @@ import { useHideValues } from '../shared/lib/hideValues'
 import { prefetchRoute } from '../routes'
 import { applyRouteSEO } from '../shared/lib/seo'
 import { trackEvent, trackPageView } from '../shared/lib/tracking'
+import { useDrawerSwipe } from './useDrawerSwipe'
 
 const LazyComposePanel = lazy(() => import('../shared/components/ComposePanel').then((m) => ({ default: m.ComposePanel })))
 const LazyCommandPalette = lazy(() => import('./CommandPalette'))
@@ -217,6 +218,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const isNarrow = useIsNarrow()
+  const sidebarRef = useRef<HTMLElement>(null)
+  const dragging = useDrawerSwipe({ enabled: isNarrow && !paletteOpen, open, setOpen, sidebarRef })
   const moreActive = !isDockRoute(pathname)
 
   // Em telas estreitas o menu é uma gaveta: Esc fecha.
@@ -279,9 +282,14 @@ export function Layout({ children }: { children: ReactNode }) {
           <MobileBarActions pathname={pathname} />
         </header>
 
-        {open && <button type="button" className="scrim" aria-label="Fechar menu" onClick={() => setOpen(false)} />}
+        {(open || dragging) && <button type="button" className="scrim" aria-label="Fechar menu" onClick={() => setOpen(false)} />}
 
-        <aside id="sidebar" className={`sidebar ${open ? 'is-open' : ''}`} inert={isNarrow && !open ? true : undefined}>
+        <aside
+          ref={sidebarRef}
+          id="sidebar"
+          className={`sidebar ${open ? 'is-open' : ''} ${dragging ? 'is-dragging' : ''}`}
+          inert={isNarrow && !open && !dragging ? true : undefined}
+        >
           <div className="side-brand">
             <span className="brand">
               <span className="brand-mark" aria-hidden="true">{owner ? owner.charAt(0).toUpperCase() : 'F'}</span>
