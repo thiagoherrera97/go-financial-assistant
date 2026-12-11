@@ -7,6 +7,7 @@ import { composeAudio, composeText, type ComposeResult } from '../api/compose'
 import { chatText } from '../lib/chatText'
 import { useCompose } from '../lib/composeContext'
 import { showToast } from '../lib/toast'
+import { useSheetDrag } from '../lib/useSheetDrag'
 import { toWav16k } from '../lib/wav'
 
 interface Line {
@@ -53,6 +54,7 @@ export function ComposePanel() {
   const recorder = useRef<MediaRecorder | null>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const list = useRef<HTMLOListElement>(null)
+  const { sheetRef, dragHandleProps } = useSheetDrag(() => setOpen(false), recording)
 
   useEffect(() => {
     if (!open) return
@@ -169,13 +171,14 @@ export function ComposePanel() {
     <>
       <div className="compose-scrim" onClick={() => !recording && setOpen(false)} aria-hidden="true" />
       <section
+        ref={sheetRef}
         className="compose"
         role="dialog"
         aria-modal="true"
         aria-labelledby="compose-title"
         style={keyboard ? { bottom: keyboard.bottom, maxHeight: keyboard.height - 8 } : undefined}
       >
-        <header className="compose-head">
+        <header className="compose-head" {...dragHandleProps}>
           <h2 id="compose-title">
             <Capi mood={busy ? 'neutral' : 'happy'} size={36} />
             <span>

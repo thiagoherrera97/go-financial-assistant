@@ -5,11 +5,13 @@ import { BrowserRouter } from 'react-router'
 import App from './App'
 import './index.css'
 import { applyStoredTheme } from './shared/lib/theme'
+import { initTactileFeedback } from './shared/lib/tactile'
 import { ApiError, request } from './shared/api/request'
 import { initWebVitals } from './shared/lib/tracking'
 import { prefetchRoute, routeLoaders } from './routes'
 
 applyStoredTheme()
+initTactileFeedback()
 
 const queryClient: QueryClient = new QueryClient({
   // Sessão expirada no meio do uso: revalida /api/me, que leva ao login. O 401 do próprio

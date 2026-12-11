@@ -1,5 +1,6 @@
 /* Capi — Analista de Gastos */
 .capi-coach-hero {
+  position: relative; isolation: isolate; overflow: hidden;
   display: flex; align-items: center; gap: 18px;
   padding: 22px 24px; border-radius: var(--r-xl); color: var(--hero-ink);
   background:

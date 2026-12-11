@@ -8,6 +8,7 @@ import { essentialLabel, setClassification, useSubcategoryCatalog } from '../../
 import { CategoryChip } from '../../../shared/components/CategoryChip'
 import { categoryVisual } from '../../../shared/lib/categoryVisual'
 import { showToast } from '../../../shared/lib/toast'
+import { useSheetDrag } from '../../../shared/lib/useSheetDrag'
 import type { RecurringFlow, Transaction } from '../api'
 import { canMakeRecurring, recurringFlowOf, transactionToFlowForm } from '../lib/flows'
 import { useRecurringDraft } from '../lib/recurringDraft'
@@ -40,6 +41,7 @@ export function TransactionSheet({
   const queryClient = useQueryClient()
   const catalog = useSubcategoryCatalog()
   const recurring = useRecurringDraft()
+  const { sheetRef, dragHandleProps } = useSheetDrag(onClose)
 
   const [note, setNote] = useState(tx.note)
   const [category, setCategory] = useState(tx.category)
@@ -100,8 +102,8 @@ export function TransactionSheet({
   return createPortal(
     <>
       <div className="tx-sheet-scrim" onClick={onClose} aria-hidden="true" />
-      <section className="tx-sheet" role="dialog" aria-modal="true" aria-labelledby="tx-sheet-title">
-        <header className="tx-sheet-head">
+      <section ref={sheetRef} className="tx-sheet" role="dialog" aria-modal="true" aria-labelledby="tx-sheet-title">
+        <header className="tx-sheet-head" {...dragHandleProps}>
           <div className="tx-sheet-identity">
             <CategoryChip category={category} size={22} />
             <div className="tx-sheet-titles">

@@ -1146,3 +1146,183 @@ table.data tbody tr { content-visibility: auto; contain-intrinsic-size: auto 48p
   user-select: none;
   transition: filter 0.18s ease;
 }
+
+/* ==========================================================================
+   Física tátil iOS + brilho especular e inclinação 3D em cartões e heróis
+   ========================================================================== */
+a, button, summary, .tile-link, .bal-rail-item, .bal-upcoming-row, .cb-row.is-clickable, table.data.tx tbody tr {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Mola rápida ao tocar: funciona no frame 0 no iPhone via [data-pressed='1'] e também no :active */
+  .btn,
+  .icon-btn,
+  .action-pill,
+  .quick-chip,
+  .classify-pill,
+  .donut-chip,
+  .sheet-flow-chip,
+  .cb-mix-chip,
+  .compose-quick-chip,
+  .compose-example,
+  .bal-pace-link,
+  .bal-card-link,
+  .bal-aside,
+  .cb-hero-cta,
+  .inv-hero-cta,
+  .mobilebar-capi,
+  .mobilebar-title,
+  .side-link,
+  .bar-link,
+  .cut-row,
+  .bal-upcoming-row,
+  .cb-row.is-clickable,
+  .card.tile-link,
+  .bal-rail-item,
+  .bottom-nav-link {
+    transition:
+      transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+      background-color 0.16s ease,
+      border-color 0.16s ease,
+      box-shadow 0.2s ease,
+      color 0.16s ease;
+    will-change: transform;
+  }
+
+  /* Botões, ícones e chips comprimem de forma bem perceptível e elástica */
+  .btn:not(:disabled):is(:active, [data-pressed='1']),
+  .icon-btn:is(:active, [data-pressed='1']),
+  .action-pill:is(:active, [data-pressed='1']),
+  .quick-chip:is(:active, [data-pressed='1']),
+  .classify-pill:is(:active, [data-pressed='1']),
+  .donut-chip:is(:active, [data-pressed='1']),
+  .sheet-flow-chip:is(:active, [data-pressed='1']),
+  .cb-mix-chip:is(:active, [data-pressed='1']),
+  .compose-quick-chip:is(:active, [data-pressed='1']),
+  .compose-example:is(:active, [data-pressed='1']),
+  .bal-pace-link:is(:active, [data-pressed='1']),
+  .bal-card-link:is(:active, [data-pressed='1']),
+  .bal-aside:is(:active, [data-pressed='1']),
+  .cb-hero-cta:is(:active, [data-pressed='1']),
+  .inv-hero-cta:is(:active, [data-pressed='1']),
+  .mobilebar-title:is(:active, [data-pressed='1']) {
+    transform: scale(0.92);
+    filter: brightness(1.08);
+  }
+
+  .mobilebar-capi:is(:active, [data-pressed='1']) {
+    transform: scale(0.86) rotate(-5deg);
+  }
+
+  /* Atalhos circulares do Painel dão um pequeno salto tátil */
+  .bal-rail-item:is(:active, [data-pressed='1']) {
+    transform: scale(0.88) translateY(2px);
+  }
+  .bal-rail-item:is(:active, [data-pressed='1']) .bal-rail-ico {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--rail-c) 22%, transparent);
+  }
+
+  /* Dock inferior flutuante: ícone e pílula pulam com mola */
+  .bottom-nav-link:is(:active, [data-pressed='1']) {
+    transform: scale(0.88);
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+  .bottom-nav-link.active svg {
+    animation: dock-pop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  @keyframes dock-pop {
+    0% { transform: scale(0.75) translateY(3px); }
+    65% { transform: scale(1.14) translateY(-2px); }
+    100% { transform: scale(1) translateY(0); }
+  }
+
+  /* Cards clicáveis, linhas de lista e transações respondem com afundamento + halo luminoso no ponto do toque */
+  .card.tile-link { position: relative; overflow: hidden; }
+  .card.tile-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(150px circle at var(--tap-x, 50%) var(--tap-y, 50%), color-mix(in srgb, var(--accent) 26%, transparent), transparent 72%);
+    transition: opacity 0.24s ease;
+  }
+  .card.tile-link:is(:active, [data-pressed='1']) {
+    transform: scale(0.955);
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--card-border));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent), var(--shadow-sm);
+  }
+  .card.tile-link:is(:active, [data-pressed='1'])::after {
+    opacity: 1;
+    transition: opacity 0.06s ease;
+  }
+  .bal-upcoming-row:is(:active, [data-pressed='1']),
+  .cb-row.is-clickable:is(:active, [data-pressed='1']),
+  .bar-link:is(:active, [data-pressed='1']),
+  .cut-row:is(:active, [data-pressed='1']),
+  .side-link:is(:active, [data-pressed='1']) {
+    transform: scale(0.97);
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface-2));
+  }
+  table.data.tx tbody tr {
+    transition: background-color 0.14s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  table.data.tx tbody tr:is(:active, [data-pressed='1']) {
+    transform: scale(0.985);
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+  }
+
+  /* Cartões metálicos e heróis: inclinação 3D + brilho especular acompanhando o dedo */
+  .bal-card,
+  .cb-hero,
+  .inv-hero,
+  .bal-hero-band,
+  .capi-coach-hero {
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+    transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  }
+  .bal-card[data-glint='1'],
+  .cb-hero[data-glint='1'],
+  .inv-hero[data-glint='1'],
+  .bal-hero-band[data-glint='1'],
+  .capi-coach-hero[data-glint='1'] {
+    transition: transform 0.08s linear;
+  }
+  .bal-card::before,
+  .cb-hero::before,
+  .inv-hero::before,
+  .bal-hero-band::before,
+  .capi-coach-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 3;
+    opacity: 0;
+    background: radial-gradient(240px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(255, 255, 255, 0.24), transparent 65%);
+    transition: opacity 0.28s ease;
+  }
+  .bal-card[data-glint='1']::before,
+  .cb-hero[data-glint='1']::before,
+  .inv-hero[data-glint='1']::before,
+  .bal-hero-band[data-glint='1']::before,
+  .capi-coach-hero[data-glint='1']::before {
+    opacity: 1;
+  }
+
+  /* Capi reage com um pulinho alegre quando você cutuca/toca nela! */
+  .capi.is-poked {
+    animation: capi-poke-hop 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) both !important;
+  }
+  @keyframes capi-poke-hop {
+    0% { transform: scale(1, 1) translateY(0) rotate(0deg); }
+    22% { transform: scale(1.12, 0.86) translateY(3px) rotate(-4deg); }
+    52% { transform: scale(0.92, 1.1) translateY(-10px) rotate(6deg); }
+    78% { transform: scale(1.04, 0.96) translateY(1px) rotate(-2deg); }
+    100% { transform: scale(1, 1) translateY(0) rotate(0deg); }
+  }
+}

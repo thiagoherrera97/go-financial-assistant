@@ -5,19 +5,34 @@
  * worried: algo aperta (sobrancelhas, boca tremida e uma gota de suor).
  * Desenho próprio em SVG, cores fixas nos dois temas (é um personagem, não um ícone de interface).
  */
+import { useRef, useState } from 'react'
+
 export type CapiMood = 'happy' | 'neutral' | 'worried'
 
 const INK = '#3a2617'
 
 export function Capi({ mood = 'neutral', size = 96, className = '' }: { mood?: CapiMood; size?: number; className?: string }) {
+  const [poked, setPoked] = useState(false)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  function poke() {
+    if (timerRef.current) clearTimeout(timerRef.current)
+    setPoked(false)
+    requestAnimationFrame(() => {
+      setPoked(true)
+      timerRef.current = setTimeout(() => setPoked(false), 540)
+    })
+  }
+
   return (
     <svg
-      className={`capi capi-${mood} ${className}`}
+      className={`capi capi-${mood} ${poked ? 'is-poked' : ''} ${className}`}
       width={size}
       height={size}
       viewBox="0 0 120 120"
       aria-hidden="true"
       focusable="false"
+      onPointerDown={poke}
     >
       <g className="capi-body">
         {/* corpo e patinhas */}
