@@ -6,6 +6,10 @@ import { BankMark } from './BankMark'
 import { StaticMoney } from './Money'
 import type { BalanceInstitution } from '../api'
 
+function formatBankName(name: string): string {
+  return name === name.toLowerCase() && name.length > 0 ? name.charAt(0).toUpperCase() + name.slice(1) : name
+}
+
 /**
  * Participação de cada banco no total em conta: uma barra com vão de 2 px e a legenda com logo, nome,
  * valor e percentual. A legenda diz tudo; a cor só ajuda. Banco negativo mostra o valor, sem fatia.
@@ -36,17 +40,19 @@ export function ShareBar({ institutions, hidden }: { institutions: BalanceInstit
       <ul className="bal-legend">
         {withBank.map((i) => (
           <li key={i.id}>
-            <BankMark name={i.name} color={i.color} logo={i.logo} size="sm" />
-            <span>{i.name}</span>
-            <strong>
-              <StaticMoney value={i.total ?? 0} hidden={hidden} />
-            </strong>
-            {i.shareOfTotal > 0 && <span className="bal-muted">{formatPercent(i.shareOfTotal)}</span>}
-            {(i.total ?? 0) < 0 && (
-              <span className="bal-flag bal-flag-critical">
-                <TriangleAlert size={14} aria-hidden="true" /> saldo negativo
-              </span>
-            )}
+            <a href={`#bank-${i.id}`} className="bal-legend-link">
+              <BankMark name={i.name} color={i.color} logo={i.logo} size="sm" />
+              <span>{formatBankName(i.name)}</span>
+              <strong>
+                <StaticMoney value={i.total ?? 0} hidden={hidden} />
+              </strong>
+              {i.shareOfTotal > 0 && <span className="bal-muted">{formatPercent(i.shareOfTotal)}</span>}
+              {(i.total ?? 0) < 0 && (
+                <span className="bal-flag bal-flag-critical">
+                  <TriangleAlert size={14} aria-hidden="true" /> saldo negativo
+                </span>
+              )}
+            </a>
           </li>
         ))}
       </ul>

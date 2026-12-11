@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, CalendarClock, CircleCheck, HandCoins, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Link } from 'react-router'
 import { shortDay } from '../../../shared/lib/format'
 import { createDebt, deleteDebt, updateDebt, useDebts, type Debt, type DebtInput } from '../api'
 import { debtOutstanding, debtToForm, emptyDebtForm, nextDueDate } from '../lib/debts'
@@ -78,6 +79,19 @@ export function DebtsCard({ hidden, accounts }: Props) {
                 </div>
               </div>
               {d.kind === 'INSTALLMENTS' ? <Installments debt={d} hidden={hidden} /> : <Overdraft debt={d} hidden={hidden} />}
+              <div className="action-pills">
+                <Link to="/projecao" className="action-pill is-accent">
+                  Simular quitação →
+                </Link>
+                {(d.payeeMatch || d.creditor) && (
+                  <Link
+                    to={`/transacoes?mes=todos&q=${encodeURIComponent((d.payeeMatch.split(',')[0] || d.creditor).trim())}&vista=lista`}
+                    className="action-pill"
+                  >
+                    Ver pagamentos
+                  </Link>
+                )}
+              </div>
             </li>
           ),
         )}

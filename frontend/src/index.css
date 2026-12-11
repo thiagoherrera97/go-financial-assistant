@@ -441,6 +441,28 @@ table.data tbody tr:hover { background: color-mix(in srgb, var(--surface-2) 60%,
   border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 0.75rem; font-weight: 700;
 }
 .tx-filter-drawer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
+.tx-quick-chips {
+  display: flex; align-items: center; gap: 7px; overflow-x: auto; scrollbar-width: none;
+  margin: 0 -20px 14px; padding: 2px 20px;
+}
+.tx-quick-chips::-webkit-scrollbar { display: none; }
+.tx-chip {
+  all: unset; box-sizing: border-box; cursor: pointer; flex: none;
+  display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 13px;
+  border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border);
+  color: var(--text-secondary); font-size: 0.8125rem; font-weight: 550; white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.14s ease;
+}
+.tx-chip:active { transform: scale(0.95); }
+.tx-chip[aria-pressed='true'] {
+  background: var(--accent-soft); color: var(--accent-ink); font-weight: 650;
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.tx-chip.is-clear {
+  background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 26%, transparent); font-weight: 650;
+}
+@media (min-width: 900px) { .tx-quick-chips { margin: 0 0 14px; padding: 2px 0; } }
 @media (max-width: 640px) {
   .tx-filter-toggle { display: inline-flex; }
   .tx-filter-drawer { display: none; }

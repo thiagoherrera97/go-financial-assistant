@@ -1,4 +1,4 @@
-import { CalendarClock, CalendarDays, LayoutGrid, List, SlidersHorizontal } from 'lucide-react'
+import { CalendarClock, CalendarDays, LayoutGrid, List, SlidersHorizontal, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { CategoryChip } from '../../shared/components/CategoryChip'
 import { GroupCard } from './components/GroupCard'
@@ -49,7 +49,14 @@ export default function Transactions() {
     .map((s) => ({ value: s.code, label: s.label }))
 
   const activeFilters = ['tipo', 'categoria', 'sub', 'essencial', 'forma', 'conta'].filter((k) => Boolean(params.get(k))).length
+  const hasAnyFilter = activeFilters > 0 || Boolean(params.get('q'))
   const [filtersOpen, setFiltersOpen] = useState(activeFilters > 0)
+
+  const toggleQuick = (key: string, value: string) =>
+    update({ [key]: params.get(key) === value ? '' : value })
+
+  const clearAllFilters = () =>
+    update({ tipo: '', categoria: '', sub: '', essencial: '', forma: '', conta: '', q: '' })
 
   const select = (key: string, label: string, options: { value: string; label: string }[], also: Record<string, string> = {}) => (
     <label className="field">
@@ -112,6 +119,24 @@ export default function Transactions() {
           {activeFilters > 0 && <span className="tx-filter-badge">{activeFilters}</span>}
         </button>
       </div>
+      <div className="tx-quick-chips" role="group" aria-label="Filtros rápidos">
+        {hasAnyFilter && (
+          <button type="button" className="tx-chip is-clear" onClick={clearAllFilters}>
+            <X size={13} aria-hidden="true" /> Limpar
+          </button>
+        )}
+        {QUICK_CHIPS.map((c) => (
+          <button
+            key={`${c.key}:${c.value}`}
+            type="button"
+            className="tx-chip"
+            aria-pressed={params.get(c.key) === c.value}
+            onClick={() => toggleQuick(c.key, c.value)}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
       <div className={`tx-filter-drawer ${filtersOpen ? 'is-open' : ''}`}>
         {select('tipo', 'Tipo', KINDS)}
         {select('categoria', 'Categoria', CATEGORIES, { sub: '' })}
@@ -144,6 +169,15 @@ export default function Transactions() {
     </RecurringDraftProvider>
   )
 }
+
+const QUICK_CHIPS = [
+  { key: 'tipo', value: 'EXPENSE', label: 'Despesas' },
+  { key: 'tipo', value: 'INCOME', label: 'Receitas' },
+  { key: 'forma', value: 'CREDIT_CARD', label: 'Cartão' },
+  { key: 'forma', value: 'PIX', label: 'Pix' },
+  { key: 'essencial', value: 'false', label: 'Supérfluos' },
+  { key: 'essencial', value: 'unknown', label: 'A revisar' },
+] as const
 
 const VIEWS = [
   { key: 'categoria', label: 'Por categoria', Icon: LayoutGrid },

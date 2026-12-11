@@ -87,7 +87,7 @@ export default function Budget() {
                 return (
                   <BillSection key={cls} cls={cls} total={all.length}>
                     {preview.map((item) => (
-                      <BillCard key={item.key} item={item} busy={rule.isPending} onRule={(key, c) => rule.mutate({ key, cls: c })} />
+                      <BillCard key={item.key} item={item} month={month} busy={rule.isPending} onRule={(key, c) => rule.mutate({ key, cls: c })} />
                     ))}
                     {cls === 'VARIABLE' && all.length > VARIABLE_PREVIEW && (
                       <button type="button" className="btn" onClick={() => setShowAllVariable(!showAllVariable)}>

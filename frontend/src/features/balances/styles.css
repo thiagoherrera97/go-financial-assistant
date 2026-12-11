@@ -100,8 +100,45 @@
 .bal-share { display: flex; gap: 3px; height: 10px; margin: 0 0 16px; border-radius: 999px; overflow: hidden; }
 .bal-share span { display: block; height: 100%; min-width: 6px; }
 .bal-legend { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 0; padding: 0; list-style: none; }
-.bal-legend li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.9375rem; }
+.bal-legend li { display: flex; }
+.bal-legend-link {
+  display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 4px 8px; margin: -4px -8px; border-radius: var(--r-sm);
+  font-size: 0.9375rem; color: inherit; text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+.bal-legend-link:hover { background: var(--surface-2); }
 .bal-legend strong { font-weight: 600; }
+/* Faixa horizontal de atalhos circulares (estilo banco digital) */
+.bal-rail {
+  display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity;
+  margin: 14px -20px 0; padding: 4px 20px 6px;
+}
+.bal-rail::-webkit-scrollbar { display: none; }
+.bal-rail-item {
+  scroll-snap-align: start; flex: none;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; width: 68px;
+  color: var(--text-secondary); text-decoration: none;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), color 0.15s ease;
+}
+.bal-rail-item:active { transform: scale(0.92); }
+.bal-rail-item:hover { color: var(--text-primary); }
+.bal-rail-ico {
+  display: grid; place-items: center; width: 52px; height: 52px; border-radius: 18px;
+  background: color-mix(in srgb, var(--rail-c) 14%, var(--surface));
+  color: var(--rail-c);
+  border: 1px solid color-mix(in srgb, var(--rail-c) 22%, var(--card-border));
+  box-shadow: var(--shadow-sm);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.bal-rail-item:hover .bal-rail-ico {
+  background: color-mix(in srgb, var(--rail-c) 22%, var(--surface));
+  border-color: color-mix(in srgb, var(--rail-c) 40%, transparent);
+}
+.bal-rail-label { font-size: 0.72rem; font-weight: 600; text-align: center; line-height: 1.15; white-space: nowrap; }
+@media (min-width: 900px) {
+  .bal-rail { margin: 16px 0 0; padding: 4px 0 6px; gap: 14px; }
+}
 .bal-quick-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--grid); }
 .bal-hero-body > .bal-quick-actions:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .bal-quick-btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-size: 0.875rem; min-height: 36px; padding: 0 14px; }
@@ -156,7 +193,7 @@
 
 .bal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 16px; align-items: stretch; }
 .bal-bank {
-  position: relative; overflow: hidden;
+  position: relative; overflow: hidden; scroll-margin-top: 84px;
   display: flex; flex-direction: column;
   background:
     radial-gradient(65% 80% at 100% 0%, color-mix(in srgb, var(--brand) 10%, transparent) 0%, transparent 65%),
@@ -252,7 +289,7 @@
   .bal-hero-body { padding: 14px 18px 16px; }
   .bal-btn { min-height: 44px; }
   .bal-legend { flex-direction: column; gap: 10px; }
-  .bal-legend li { width: 100%; }
+  .bal-legend li, .bal-legend-link { width: 100%; }
   .bal-legend strong { margin-left: auto; }
   .bal-table summary { min-height: 44px; display: flex; align-items: center; }
 }

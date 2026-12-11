@@ -1,6 +1,6 @@
 import './styles.css'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Eye, EyeOff, Grid3x3, Scale, Scissors, StickyNote } from 'lucide-react'
+import { Eye, EyeOff, Grid3x3, Scale, Scissors, Sparkles, StickyNote } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { CategoryChip } from '../../shared/components/CategoryChip'
@@ -87,6 +87,9 @@ export default function Review() {
               <section className="section-gap" aria-labelledby="cand-title">
                 <h2 className="bill-head" id="cand-title">
                   {showDismissed ? 'Sugestões dispensadas' : 'O que dá para cortar'} <span className="count">{list.length}</span>
+                  <Link to={`/coach?mes=${month}`} className="btn btn-small">
+                    <Sparkles size={13} aria-hidden="true" /> Analisar com a Capi
+                  </Link>
                 </h2>
                 <div className="filters" role="group" aria-label="Tipo de sugestão">
                   <button type="button" className="btn" aria-pressed={kind === 'ALL'} onClick={() => setKind('ALL')}>

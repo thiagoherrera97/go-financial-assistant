@@ -1,5 +1,6 @@
 import { Check, Clock, Undo2 } from 'lucide-react'
 import type { CSSProperties } from 'react'
+import { Link } from 'react-router'
 import { CLASS_META } from '../lib/budget'
 import { cleanLabel } from '../../../shared/lib/labels'
 import { categoryVisual } from '../../../shared/lib/categoryVisual'
@@ -9,14 +10,17 @@ import type { BudgetItem } from '../api'
 
 interface Props {
   item: BudgetItem
+  month: string
   busy: boolean
   /** Corrige a classe à mão; "AUTO" volta à detecção automática. */
   onRule: (key: string, cls: 'FIXED' | 'VARIABLE' | 'AUTO') => void
 }
 
 /** Uma conta do mês: ícone da categoria, valor, dia, situação e a correção manual da classe. */
-export function BillCard({ item, busy, onRule }: Props) {
+export function BillCard({ item, month, busy, onRule }: Props) {
   const meta = CLASS_META[item.class]
+  const label = cleanLabel(item.label)
+  const txHref = `/transacoes?mes=${month}&q=${encodeURIComponent(label)}&vista=lista`
   return (
     <article className="bill" style={{ '--c': meta.color, '--cat': categoryVisual(item.category).color } as CSSProperties}>
       <div className="bill-top">
@@ -38,6 +42,9 @@ export function BillCard({ item, busy, onRule }: Props) {
         </span>
         {item.months > 1 && <span>em {item.months} meses</span>}
         {item.manual && <span className="badge">marcada por você</span>}
+        <Link className="link" to={txHref}>
+          Ver lançamentos
+        </Link>
         {item.manual ? (
           <button type="button" className="btn btn-small" disabled={busy} onClick={() => onRule(item.key, 'AUTO')}>
             <Undo2 size={13} aria-hidden="true" /> Voltar ao automático

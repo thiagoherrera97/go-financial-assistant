@@ -12,12 +12,14 @@ export function InstitutionCard({ institution: i, hidden, now }: { institution: 
   const brand = safeHex(i.color)
   const style = { '--brand': brand, '--on-brand': inkOn(brand) } as CSSProperties
 
+  const displayName = i.name === i.name.toLowerCase() && i.name.length > 0 ? i.name.charAt(0).toUpperCase() + i.name.slice(1) : i.name
+
   return (
-    <article className="bal-bank" style={style} aria-label={i.name}>
+    <article id={`bank-${i.id}`} className="bal-bank" style={style} aria-label={displayName}>
       <header className="bal-bank-head">
-        <BankMark name={i.name} color={i.color} logo={i.logo} />
+        <BankMark name={displayName} color={i.color} logo={i.logo} />
         <div className="bal-bank-id">
-          <h2 className="bal-bank-name">{i.name}</h2>
+          <h2 className="bal-bank-name">{displayName}</h2>
           <Freshness updatedAt={i.updatedAt} stale={i.stale} now={now} />
         </div>
       </header>

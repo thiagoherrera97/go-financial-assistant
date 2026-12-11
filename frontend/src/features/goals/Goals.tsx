@@ -2,6 +2,7 @@ import './styles.css'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Check, CircleAlert, Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
+import { Link } from 'react-router'
 import { GoalForm } from './components/GoalForm'
 import { QueryState } from '../../shared/components/QueryState'
 import { StatTile } from '../../shared/components/StatTile'
@@ -38,6 +39,7 @@ export default function Goals() {
             <div className="tiles">
               <StatTile
                 label="Patrimônio hoje"
+                to="/investimentos"
                 value={formatBRL(data.wealth)}
                 note="Contas correntes + investimentos. É o que mede as metas de juntar e de reserva."
               />
@@ -145,6 +147,11 @@ function GoalCard({ g, busy, onDelete }: { g: Goal; busy: boolean; onDelete: () 
         </ul>
       )}
       <div className="bill-foot">
+        {g.kind === 'CUT' && g.category && (
+          <Link to={`/transacoes?tipo=EXPENSE&categoria=${encodeURIComponent(g.category)}&vista=lista`} className="action-pill">
+            Ver gastos de {g.categoryLabel} →
+          </Link>
+        )}
         <button type="button" className="btn btn-small" disabled={busy} onClick={onDelete}>
           <Trash2 size={13} aria-hidden="true" /> Apagar
         </button>

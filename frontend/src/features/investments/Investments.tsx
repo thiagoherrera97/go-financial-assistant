@@ -61,7 +61,7 @@ export default function Investments() {
           ) : (
             <>
               <div className="tiles">
-                <StatTile label="Saldo atual" value={formatBRL(p.total)} note={`${groups.length} produto(s), líquido de impostos`} />
+                <StatTile label="Saldo atual" to="/" value={formatBRL(p.total)} note={`${groups.length} produto(s), líquido de impostos`} />
               </div>
               <div className="grid-2 section-gap">
                 <section className="card" aria-labelledby="h-type">
@@ -148,8 +148,16 @@ export default function Investments() {
           return (
             <>
               <div className={`tiles chart-body ${stale ? 'is-stale' : ''}`}>
-                <StatTile label="Aplicado no período" value={formatBRL(s.applied)} />
-                <StatTile label="Resgatado no período" value={formatBRL(s.redeemed)} />
+                <StatTile
+                  label="Aplicado no período"
+                  to={`/transacoes?mes=${month}&categoria=INVESTMENT&vista=lista`}
+                  value={formatBRL(s.applied)}
+                />
+                <StatTile
+                  label="Resgatado no período"
+                  to={`/transacoes?mes=${month}&categoria=INVESTMENT&vista=lista`}
+                  value={formatBRL(s.redeemed)}
+                />
                 <StatTile label="Líquido no período" value={formatBRL(s.net)} note="Aplicado − resgatado" />
                 <StatTile label="Líquido acumulado" value={formatBRL(s.cumulative)} note="Desde o primeiro lançamento" />
               </div>

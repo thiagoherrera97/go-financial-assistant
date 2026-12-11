@@ -4,6 +4,7 @@ import { BalanceTable } from './components/BalanceTable'
 import { CyclePaceCard } from './components/CyclePaceCard'
 import { HideValuesToggle } from './components/HideValuesToggle'
 import { InstitutionCard } from './components/InstitutionCard'
+import { QuickRail } from './components/QuickRail'
 import { useHideValues } from './lib/useHideValues'
 import { SalaryCard } from './components/SalaryCard'
 import { DebtsCard } from './components/DebtsCard'
@@ -34,6 +35,7 @@ export default function Panel() {
         ) : (
           <div className={`chart-body ${query.isFetching ? 'is-stale' : ''}`}>
             <BalanceHero data={data} hidden={hidden} now={now} />
+            <QuickRail />
             {cycle.data && <CyclePaceCard cycle={cycle.data} hidden={hidden} now={now} />}
             {salary.data && <SalaryCard salary={salary.data} hidden={hidden} />}
             <DebtsCard
