@@ -7,13 +7,5 @@
 .login-brand .brand-mark { width: 36px; height: 36px; border-radius: 11px; font-size: 1.0625rem; }
 .login input { width: 100%; min-height: 48px; font-size: 1rem; }
 .login .btn { min-height: 48px; }
-
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-@media (max-width: 640px) {
-}
-
-.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
-.grid-2 .chart-title { margin-bottom: 12px; }
 .login-hint { margin: 0; font-size: 0.875rem; color: var(--text-secondary); }
 .login-links { display: flex; gap: 8px; flex-wrap: wrap; }
