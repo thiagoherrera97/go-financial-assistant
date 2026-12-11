@@ -1,3 +1,5 @@
+import { daysLeftInCycle } from '../../../shared/lib/months'
+
 // "Quanto ainda dá para gastar neste mês": parte do que a tela do mês já mostra (entradas, salário a cair e despesas
 // lançadas) e tira as contas fixas que ainda não caíram, estimadas pela média de fixas da projeção.
 
@@ -25,16 +27,7 @@ export interface Spendable {
 }
 
 /** Dias que faltam no ciclo do salário (até `endsOn`) ou, sem ele, no mês de `today`; contando hoje. */
-export function daysLeftInMonth(today: Date, endsOn?: string): number {
-  if (endsOn) {
-    const [y, m, d] = endsOn.split('-').map(Number)
-    const end = Date.UTC(y, m - 1, d)
-    const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
-    return Math.max(1, Math.round((end - start) / 86_400_000) + 1)
-  }
-  const last = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()
-  return last - today.getDate() + 1
-}
+export const daysLeftInMonth = daysLeftInCycle
 
 export function spendable(month: MonthNumbers, averageFixed: number, goal: number, today: Date): Spendable {
   const fixedToCome = Math.max(0, averageFixed - month.fixedTotal)

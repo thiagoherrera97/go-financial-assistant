@@ -95,6 +95,22 @@ export interface Salary {
 
 export const useSalary = () => useQuery({ queryKey: ['salary'], queryFn: () => request<Salary>('/api/salary') })
 
+export interface CurrentCycle {
+  month: string
+  endsOn?: string
+  leftoverWithPending: number
+  incomeTotal: number
+  pendingTotal: number
+  expensesTotal: number
+  toPayTotal: number
+}
+
+export const useCurrentCycle = (month: string) =>
+  useQuery({
+    queryKey: ['month-sheet', month],
+    queryFn: () => request<CurrentCycle>(`/api/month?month=${month}`),
+  })
+
 export type DebtKind = 'OVERDRAFT' | 'INSTALLMENTS'
 
 export interface DebtLine {

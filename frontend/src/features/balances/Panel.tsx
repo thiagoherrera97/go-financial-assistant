@@ -1,16 +1,19 @@
 import './styles.css'
 import { BalanceHero } from './components/BalanceHero'
 import { BalanceTable } from './components/BalanceTable'
+import { CyclePaceCard } from './components/CyclePaceCard'
 import { HideValuesToggle } from './components/HideValuesToggle'
 import { InstitutionCard } from './components/InstitutionCard'
 import { useHideValues } from './lib/useHideValues'
 import { SalaryCard } from './components/SalaryCard'
 import { DebtsCard } from './components/DebtsCard'
-import { useBalances, useSalary } from './api'
+import { useBalances, useCurrentCycle, useSalary } from './api'
+import { currentMonth } from '../../shared/lib/months'
 
 export default function Panel() {
   const query = useBalances()
   const salary = useSalary()
+  const cycle = useCurrentCycle(currentMonth())
   const { hidden, toggle } = useHideValues()
   const data = query.data
   // "hoje" e "ontem" são relativos ao momento em que os dados chegaram.
@@ -31,6 +34,7 @@ export default function Panel() {
         ) : (
           <div className={`chart-body ${query.isFetching ? 'is-stale' : ''}`}>
             <BalanceHero data={data} hidden={hidden} now={now} />
+            {cycle.data && <CyclePaceCard cycle={cycle.data} hidden={hidden} now={now} />}
             {salary.data && <SalaryCard salary={salary.data} hidden={hidden} />}
             <DebtsCard
               hidden={hidden}

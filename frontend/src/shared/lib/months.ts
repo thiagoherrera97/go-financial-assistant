@@ -39,3 +39,15 @@ export function monthChoices(max: string, selected?: string | null, past = 36): 
   }
   return list
 }
+
+/** Dias que faltam no ciclo do salário (até `endsOn`, AAAA-MM-DD) ou, sem ele, no mês de `today`; contando hoje. */
+export function daysLeftInCycle(today: Date, endsOn?: string): number {
+  if (endsOn) {
+    const [y, m, d] = endsOn.split('-').map(Number)
+    const end = Date.UTC(y, m - 1, d)
+    const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
+    return Math.max(1, Math.round((end - start) / 86_400_000) + 1)
+  }
+  const last = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()
+  return last - today.getDate() + 1
+}

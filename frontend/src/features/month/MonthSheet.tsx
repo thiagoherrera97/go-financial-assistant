@@ -5,6 +5,7 @@ import { MonthFilter } from '../../shared/components/MonthFilter'
 import { QueryState } from '../../shared/components/QueryState'
 import { StatTile } from '../../shared/components/StatTile'
 import { formatBRL, formatMonthTitle, shortDay } from '../../shared/lib/format'
+import { daysLeftInCycle } from '../../shared/lib/months'
 import { useMonth } from '../../shared/lib/useMonth'
 import { cardNotes, formatCycle, leftoverLabel, sheetLeftover } from './lib/month'
 import { useMonthSheet } from './api'
@@ -124,7 +125,23 @@ export default function MonthSheetPage() {
                 value={formatBRL(s.expensesTotal + s.toPayTotal)}
                 note={s.toPayTotal > 0 ? `${formatBRL(s.toPayTotal)} ainda a pagar · ${formatBRL(s.cardsTotal)} no cartão` : `${formatBRL(s.cardsTotal)} no cartão`}
               />
-              <StatTile label={leftoverLabel(sheetLeftover(s).value)} tone={signTone(sheetLeftover(s).value)} value={formatBRL(Math.abs(sheetLeftover(s).value))} note={sheetLeftover(s).note} />
+              {(() => {
+                const left = sheetLeftover(s)
+                const days = month === now ? daysLeftInCycle(new Date(), s.endsOn) : 0
+                const pace =
+                  days > 0 && left.value > 0
+                    ? `~${formatBRL(left.value / days)}/dia ${days === 1 ? 'no último dia' : `nos ${days} dias restantes`}`
+                    : undefined
+                const note = [pace, left.note].filter(Boolean).join(' · ') || undefined
+                return (
+                  <StatTile
+                    label={leftoverLabel(left.value)}
+                    tone={signTone(left.value)}
+                    value={formatBRL(Math.abs(left.value))}
+                    note={note}
+                  />
+                )
+              })()}
             </div>
 
             <div className="sheet-grid section-gap">
