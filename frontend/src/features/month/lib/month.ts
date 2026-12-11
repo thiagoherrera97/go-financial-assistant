@@ -41,3 +41,38 @@ export function sheetLeftover(
   if (pending) return { value: s.leftoverWithPending, note: `Com o que já caiu: ${formatBRL(s.leftover)}` }
   return { value: s.leftover, note: 'entradas − despesas' }
 }
+
+export interface FlowSegment {
+  key: 'fixed' | 'cards' | 'other' | 'leftover'
+  label: string
+  amount: number
+  share: number
+  color: string
+  to: string
+}
+
+/** Quebra as entradas do ciclo em barras proporcionais (Fixas, Cartões, Outras e Sobra) para leitura visual imediata. */
+export function cycleFlowParts(
+  s: Pick<MonthSheet, 'month' | 'incomeTotal' | 'pendingTotal' | 'fixedTotal' | 'toPayTotal' | 'cardsTotal' | 'otherTotal' | 'leftoverWithPending'>,
+): { segments: FlowSegment[]; overBudget: boolean } {
+  const income = Math.max(0, s.incomeTotal + s.pendingTotal)
+  const fixed = Math.max(0, s.fixedTotal + s.toPayTotal)
+  const cards = Math.max(0, s.cardsTotal)
+  const other = Math.max(0, s.otherTotal)
+  const leftover = Math.max(0, s.leftoverWithPending)
+  const spent = fixed + cards + other
+  const denom = Math.max(income, spent)
+  if (denom <= 0.004) return { segments: [], overBudget: false }
+
+  const raw: Omit<FlowSegment, 'share'>[] = [
+    { key: 'fixed', label: 'Fixas', amount: fixed, color: 'var(--series-1)', to: `/orcamento?mes=${s.month}` },
+    { key: 'cards', label: 'Cartões', amount: cards, color: 'var(--accent)', to: '/faturas' },
+    { key: 'other', label: 'Outras', amount: other, color: 'var(--series-2)', to: `/gastos?mes=${s.month}` },
+    { key: 'leftover', label: 'Sobra', amount: leftover, color: 'var(--good)', to: '/projecao' },
+  ]
+  const segments = raw
+    .filter((p) => p.amount > 0.004)
+    .map((p) => ({ ...p, share: p.amount / denom }))
+
+  return { segments, overBudget: income > 0 && spent > income + 0.004 }
+}

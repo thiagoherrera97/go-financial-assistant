@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatBRL } from '../../../shared/lib/format'
-import { cardNotes, formatCycle, leftoverLabel, sheetLeftover } from './month'
+import { cardNotes, cycleFlowParts, formatCycle, leftoverLabel, sheetLeftover } from './month'
 
 describe('tela do mês', () => {
   const card = { name: 'SANTANDER', total: 100, categories: [], forecast: 0, adjustment: 0, refunds: 0 }
@@ -42,5 +42,21 @@ describe('ciclo do salário', () => {
   it('sem ciclo anterior, fica como antes', () => {
     expect(sheetLeftover(base).value).toBe(400)
     expect(sheetLeftover({ ...base, pendingTotal: 0, leftoverWithPending: 100, leftoverWithCarryover: 100 })).toEqual({ value: 100, note: 'entradas − despesas' })
+  })
+
+  it('divide o ciclo em Fixas, Cartões, Outras e Sobra', () => {
+    const flow = cycleFlowParts({
+      month: '2026-11',
+      incomeTotal: 8000,
+      pendingTotal: 2000,
+      fixedTotal: 3000,
+      toPayTotal: 0,
+      cardsTotal: 4000,
+      otherTotal: 1000,
+      leftoverWithPending: 2000,
+    })
+    expect(flow.overBudget).toBe(false)
+    expect(flow.segments.map((x) => x.key)).toEqual(['fixed', 'cards', 'other', 'leftover'])
+    expect(flow.segments[1].share).toBeCloseTo(0.4, 3)
   })
 })

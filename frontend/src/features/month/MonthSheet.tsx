@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { MonthFilter } from '../../shared/components/MonthFilter'
 import { QueryState } from '../../shared/components/QueryState'
 import { StatTile } from '../../shared/components/StatTile'
+import { CycleFlowBar } from './components/CycleFlowBar'
 import { formatBRL, formatMonthTitle, shortDay } from '../../shared/lib/format'
 import { daysLeftInCycle } from '../../shared/lib/months'
 import { useMonth } from '../../shared/lib/useMonth'
@@ -152,6 +153,8 @@ export default function MonthSheetPage() {
                 )
               })()}
             </div>
+
+            <CycleFlowBar sheet={s} />
 
             <div className="sheet-grid section-gap">
               <div className="sheet-col">
