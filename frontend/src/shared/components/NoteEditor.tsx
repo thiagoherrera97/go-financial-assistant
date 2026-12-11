@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Check, PencilLine, X } from 'lucide-react'
 import { setTransactionNote } from '../api/notes'
+import { showToast } from '../lib/toast'
 
 const MAX = 300
 
@@ -12,8 +13,9 @@ export function NoteEditor({ id, note }: { id: string; note: string }) {
   const [draft, setDraft] = useState(note)
   const save = useMutation({
     mutationFn: (text: string) => setTransactionNote(id, text),
-    onSuccess: () => {
+    onSuccess: (_data, text) => {
       setEditing(false)
+      showToast(text.trim() ? 'Nota salva' : 'Nota removida', 'ok', 2200)
       queryClient.invalidateQueries({ queryKey: ['transactions'] })
       queryClient.invalidateQueries({ queryKey: ['month-sheet'] })
       queryClient.invalidateQueries({ queryKey: ['review'] })

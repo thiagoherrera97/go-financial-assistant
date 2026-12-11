@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Check, Tag, X } from 'lucide-react'
 import { essentialLabel, setClassification, useSubcategoryCatalog } from '../../../shared/api/subcategories'
+import { showToast } from '../../../shared/lib/toast'
 import type { Transaction } from '../api'
 
 type EssentialChoice = 'auto' | 'yes' | 'no'
@@ -30,7 +31,9 @@ export function ClassificationEditor({ tx }: { tx: Transaction }) {
       }),
     onSuccess: ({ others }) => {
       setEditing(false)
+      const suffix = others > 0 ? ` (+${others} ${others === 1 ? 'outra' : 'outras'})` : ''
       setDone(others > 0 ? `+${others} ${others === 1 ? 'outra corrigida' : 'outras corrigidas'}` : '')
+      showToast(`Categoria atualizada${suffix}`, 'ok', 2400)
       for (const key of ['transactions', 'transaction-groups', 'subcategory-spend', 'breakdown', 'month-sheet', 'summary', 'categorize']) {
         queryClient.invalidateQueries({ queryKey: [key] })
       }

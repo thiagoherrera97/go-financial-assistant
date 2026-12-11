@@ -2,6 +2,7 @@ import { RefreshCw } from 'lucide-react'
 import { ApiError } from '../api/request'
 import type { SyncResult } from '../api/sync'
 import { freshnessText } from '../lib/format'
+import { showToast } from '../lib/toast'
 import { trackEvent } from '../lib/tracking'
 import { useSync } from '../lib/useSync'
 
@@ -31,7 +32,15 @@ export function SyncControl({ compact = false }: { compact?: boolean }) {
   const sync = useSync()
   const triggerSync = () => {
     trackEvent('sync_trigger')
-    sync.mutate()
+    sync.mutate(undefined, {
+      onSuccess: (r) => {
+        const msg = r.inserted === 0 && r.reconciled === 0 ? 'Tudo em dia · nada novo' : resultText(r).replace(/\.$/, '')
+        showToast(r.partial ? `${msg} (alguns bancos falharam)` : msg, r.partial ? 'info' : 'ok', 3500)
+      },
+      onError: (err) => {
+        showToast(errorText(err), 'bad', 4000)
+      },
+    })
   }
 
   if (compact) {

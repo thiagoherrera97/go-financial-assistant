@@ -33,6 +33,7 @@ import { useTheme } from '../shared/lib/theme'
 import { logout, useMe } from '../features/auth/api'
 import { Capi } from '../shared/components/Capi'
 import { SyncControl } from '../shared/components/SyncControl'
+import { ToastHost } from '../shared/components/ToastHost'
 import { ComposeFab } from '../shared/components/ComposeFab'
 import { ComposeProvider } from '../shared/lib/compose'
 import { useCompose } from '../shared/lib/composeContext'
@@ -111,7 +112,7 @@ function useIsNarrow(): boolean {
   return narrow
 }
 
-function MobileBarActions({ pathname }: { pathname: string }) {
+function MobileBarActions() {
   const { setOpen: setComposeOpen } = useCompose()
   const { hidden, toggle } = useHideValues()
   const EyeIcon = hidden ? EyeOff : Eye
@@ -132,20 +133,18 @@ function MobileBarActions({ pathname }: { pathname: string }) {
           <Plus size={10} strokeWidth={3} />
         </span>
       </button>
-      {pathname === '/' && (
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label={hidden ? 'Mostrar valores' : 'Ocultar valores'}
-          aria-pressed={hidden}
-          onClick={() => {
-            trackEvent('hide_values_toggle', undefined, hidden ? 0 : 1)
-            toggle()
-          }}
-        >
-          <EyeIcon size={20} aria-hidden="true" />
-        </button>
-      )}
+      <button
+        type="button"
+        className="icon-btn"
+        aria-label={hidden ? 'Mostrar valores' : 'Ocultar valores'}
+        aria-pressed={hidden}
+        onClick={() => {
+          trackEvent('hide_values_toggle', undefined, hidden ? 0 : 1)
+          toggle()
+        }}
+      >
+        <EyeIcon size={20} aria-hidden="true" />
+      </button>
       <SyncControl compact />
     </span>
   )
@@ -207,6 +206,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { theme, toggle } = useTheme()
+  const { hidden: privacyHidden, toggle: togglePrivacy } = useHideValues()
   const me = useMe().data
   const noAuth = me?.noAuth ?? false
   const owner = me?.name?.trim() ?? ''
@@ -221,10 +221,18 @@ export function Layout({ children }: { children: ReactNode }) {
 
   const [open, setOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
   const isNarrow = useIsNarrow()
   const sidebarRef = useRef<HTMLElement>(null)
   const dragging = useDrawerSwipe({ enabled: isNarrow && !paletteOpen, open, setOpen, sidebarRef })
   const moreActive = !isDockRoute(pathname)
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   // Em telas estreitas o menu é uma gaveta: Esc fecha.
   useEffect(() => {
@@ -267,7 +275,7 @@ export function Layout({ children }: { children: ReactNode }) {
         Pular para o conteúdo
       </a>
       <div className="app">
-        <header className="mobilebar">
+        <header className={`mobilebar ${scrolled ? 'is-scrolled' : ''}`}>
           {/* No celular tocar na marca/título no canto superior esquerdo abre ou fecha a gaveta lateral. */}
           <button
             type="button"
@@ -283,7 +291,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <small>{owner ? `FinAssist de ${owner}` : 'FinAssist'}</small>
             </span>
           </button>
-          <MobileBarActions pathname={pathname} />
+          <MobileBarActions />
         </header>
 
         {(open || dragging) && <button type="button" className="scrim" aria-label="Fechar menu" onClick={() => setOpen(false)} />}
@@ -359,6 +367,18 @@ export function Layout({ children }: { children: ReactNode }) {
               <Settings size={18} aria-hidden="true" />
               Configurações
             </NavLink>
+            <button
+              type="button"
+              className="side-link"
+              aria-pressed={privacyHidden}
+              onClick={() => {
+                trackEvent('hide_values_toggle', undefined, privacyHidden ? 0 : 1)
+                togglePrivacy()
+              }}
+            >
+              {privacyHidden ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+              {privacyHidden ? 'Mostrar valores' : 'Ocultar valores'}
+            </button>
             <button type="button" className="side-link" onClick={handleThemeToggle}>
               {theme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
               {theme === 'dark' ? 'Tema claro' : 'Tema escuro'}
@@ -410,6 +430,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
         <ComposeFab />
         <ComposePanelSlot />
+        <ToastHost />
         <CommandPaletteTrigger
           paletteOpen={paletteOpen}
           setPaletteOpen={setPaletteOpen}

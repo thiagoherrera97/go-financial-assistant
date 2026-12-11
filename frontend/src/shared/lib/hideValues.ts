@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { showToast } from './toast'
 
 const KEY = 'hide-values'
 const listeners = new Set<() => void>()
@@ -12,9 +13,17 @@ function readStored(): boolean {
   }
 }
 
+function applyPrivacyAttribute(hidden: boolean) {
+  if (typeof document === 'undefined') return
+  if (hidden) document.documentElement.dataset.privacy = '1'
+  else delete document.documentElement.dataset.privacy
+}
+
 let current = readStored()
+applyPrivacyAttribute(current)
 
 function notify() {
+  applyPrivacyAttribute(current)
   for (const fn of listeners) fn()
 }
 
@@ -36,7 +45,7 @@ function getSnapshot(): boolean {
   return current
 }
 
-/** "Ocultar valores": compartilhado entre a barra do celular e o Painel, com persistência no navegador. */
+/** "Ocultar valores": modo privacidade global (mascara saldos e valores em todas as telas), persistido no navegador. */
 export function useHideValues() {
   const hidden = useSyncExternalStore(subscribe, getSnapshot, () => false)
 
@@ -49,6 +58,7 @@ export function useHideValues() {
       // sem persistência, vale só nesta sessão
     }
     notify()
+    showToast(next ? 'Modo privacidade ativado' : 'Valores visíveis novamente', 'info', 1800)
   }
 
   return { hidden, toggle }

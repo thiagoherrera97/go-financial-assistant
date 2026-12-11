@@ -10,6 +10,7 @@ import { QueryState } from '../../shared/components/QueryState'
 import { buildGeminiProPrompt, diagnoseMonth, type CapiInsight } from './lib/capiInsights'
 import { describeContext, sentNames } from './lib/coach'
 import { formatBRL, formatMonthTitle } from '../../shared/lib/format'
+import { showToast } from '../../shared/lib/toast'
 import { useMonth } from '../../shared/lib/useMonth'
 import { analyzeCoach, useCoachAnalyses, useCoachPreview } from './api'
 import { ApiError } from '../../shared/api/request'
@@ -58,7 +59,10 @@ export default function Coach() {
     const ok = await copyText(prompt)
     if (ok) {
       setCopied(openTab ? 'opened' : 'copied')
+      showToast(openTab ? 'Prompt copiado · cole no Gemini Pro!' : 'Prompt copiado!', 'ok', 3000)
       setTimeout(() => setCopied('none'), 3500)
+    } else {
+      showToast('Não consegui copiar automaticamente', 'bad', 3000)
     }
     if (openTab) window.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer')
   }

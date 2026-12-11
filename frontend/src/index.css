@@ -679,10 +679,16 @@ table.tx td { vertical-align: top; }
   position: sticky; top: 0; z-index: 20; width: 100%;
   display: flex; align-items: center; gap: 10px;
   padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
-  background: color-mix(in srgb, var(--page) 78%, transparent);
+  background: color-mix(in srgb, var(--page) 74%, transparent);
   backdrop-filter: saturate(190%) blur(22px); -webkit-backdrop-filter: saturate(190%) blur(22px);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid transparent;
   color: var(--text-primary);
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.mobilebar.is-scrolled {
+  background: var(--glass-bg);
+  border-bottom-color: var(--border);
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.35);
 }
 .mobilebar .brand-mark {
   width: 34px; height: 34px; border-radius: 11px;
@@ -1065,3 +1071,55 @@ table.tx td { vertical-align: top; }
 
 /* Renderização preguiçosa de tabelas extensas para manter 60fps em celulares fracos */
 table.data tbody tr { content-visibility: auto; contain-intrinsic-size: auto 48px; }
+
+/* Notificações flutuantes (Toast) estilo iOS Liquid Glass */
+.toast-host {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  z-index: 90; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  pointer-events: none; max-width: calc(100vw - 28px);
+}
+.toast {
+  all: unset; box-sizing: border-box; cursor: pointer; pointer-events: auto;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 16px; border-radius: 999px;
+  background: var(--glass-bg);
+  backdrop-filter: saturate(200%) blur(22px); -webkit-backdrop-filter: saturate(200%) blur(22px);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  color: var(--text-primary); font-size: 0.875rem; font-weight: 600; line-height: 1.25;
+  animation: toast-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.toast-ok svg { color: var(--good); flex: none; }
+.toast-info svg { color: var(--accent-ink); flex: none; }
+.toast-bad svg { color: var(--bad); flex: none; }
+.toast:active { transform: scale(0.96); }
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+}
+@media (max-width: 899px) {
+  .toast-host { bottom: 76px; }
+}
+@media (max-width: 899px) and (display-mode: standalone) {
+  .toast-host { bottom: calc(78px + max(0px, env(safe-area-inset-bottom) - 14px)); }
+}
+
+/* Modo privacidade global: desfoca valores monetários em todas as telas quando "Ocultar valores" está ativo. */
+:root[data-privacy='1'] .tile-value,
+:root[data-privacy='1'] .amount,
+:root[data-privacy='1'] .bar-value,
+:root[data-privacy='1'] .bar-amount,
+:root[data-privacy='1'] .group-head-amount,
+:root[data-privacy='1'] .bill-amount,
+:root[data-privacy='1'] .cut-value,
+:root[data-privacy='1'] .cb-total,
+:root[data-privacy='1'] .cb-pill strong,
+:root[data-privacy='1'] .sheet-total,
+:root[data-privacy='1'] .sheet-amount,
+:root[data-privacy='1'] .capi-pill strong,
+:root[data-privacy='1'] .delta,
+:root[data-privacy='1'] .donut-center-value,
+:root[data-privacy='1'] .tx-sheet-amount {
+  filter: blur(8px);
+  user-select: none;
+  transition: filter 0.18s ease;
+}
