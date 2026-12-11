@@ -1,12 +1,24 @@
-import { Navigate, Outlet } from 'react-router'
+import { Suspense } from 'react'
+import { Navigate, Outlet, useLocation } from 'react-router'
 import { Layout } from '../../shell/Layout'
+import { RouteErrorBoundary } from '../../shared/components/RouteErrorBoundary'
 import { isSetupRequired } from '../../shared/api/request'
 import { setCurrentCycle } from '../../shared/lib/months'
 import { useMe } from './api'
 import { needsLogin } from './lib/login'
 
+function PageFallback() {
+  return (
+    <div className="route-fallback" aria-busy="true" aria-label="Carregando tela">
+      <div className="skel skel-title" />
+      <div className="skel skel-hero" />
+    </div>
+  )
+}
+
 export function RequireAuth() {
   const me = useMe()
+  const { pathname } = useLocation()
   if (me.isPending) {
     // Mantém a mesma geometria do shell para evitar layout shift (CLS = 0) durante a checagem de sessão.
     return (
@@ -38,7 +50,11 @@ export function RequireAuth() {
   setCurrentCycle(me.data.cycle?.month ?? null)
   return (
     <Layout>
-      <Outlet />
+      <RouteErrorBoundary resetKey={pathname}>
+        <Suspense fallback={<PageFallback />}>
+          <Outlet />
+        </Suspense>
+      </RouteErrorBoundary>
     </Layout>
   )
 }

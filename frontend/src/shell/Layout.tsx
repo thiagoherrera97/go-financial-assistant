@@ -272,7 +272,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <MobileBarActions pathname={pathname} />
         </header>
 
-        {open && <div className="scrim" onClick={() => setOpen(false)} aria-hidden="true" />}
+        {open && <button type="button" className="scrim" aria-label="Fechar menu" onClick={() => setOpen(false)} />}
 
         <aside id="sidebar" className={`sidebar ${open ? 'is-open' : ''}`} inert={isNarrow && !open ? true : undefined}>
           <div className="side-brand">
@@ -370,6 +370,7 @@ export function Layout({ children }: { children: ReactNode }) {
               className="bottom-nav-link"
               onTouchStart={() => prefetchRoute(to)}
               onMouseEnter={() => prefetchRoute(to)}
+              onClick={() => setOpen(false)}
             >
               <Icon size={20} aria-hidden="true" />
               <span>{label}</span>
@@ -378,13 +379,13 @@ export function Layout({ children }: { children: ReactNode }) {
           <button
             type="button"
             className={`bottom-nav-link ${moreActive || open ? 'active' : ''}`}
-            aria-label="Mais telas"
+            aria-label={open ? 'Fechar menu' : 'Mais telas'}
             aria-expanded={open}
             aria-controls="sidebar"
             onClick={() => setOpen((v) => !v)}
           >
-            <Menu size={20} aria-hidden="true" />
-            <span>Mais</span>
+            {open ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+            <span>{open ? 'Fechar' : 'Mais'}</span>
           </button>
         </nav>
 

@@ -7,7 +7,7 @@ import './index.css'
 import { applyStoredTheme } from './shared/lib/theme'
 import { ApiError, request } from './shared/api/request'
 import { initWebVitals } from './shared/lib/tracking'
-import { routeLoaders } from './routes'
+import { prefetchRoute, routeLoaders } from './routes'
 
 applyStoredTheme()
 
@@ -63,8 +63,25 @@ const runIdle = (fn: () => void) => {
   }
 }
 
+// Se um chunk antigo falhar logo após uma atualização do container, recarrega uma vez em vez de ficar preso.
+window.addEventListener('vite:preloadError', () => {
+  const key = 'finassist-chunk-reload'
+  try {
+    if (!sessionStorage.getItem(key)) {
+      sessionStorage.setItem(key, '1')
+      window.location.reload()
+    }
+  } catch {
+    window.location.reload()
+  }
+})
+
 runIdle(() => {
   initWebVitals()
+  // Pré-carrega os 4 destinos da barra inferior em segundo plano para troca instantânea no celular.
+  if (initialPath !== '/login' && initialPath !== '/setup') {
+    for (const path of ['/', '/mes', '/transacoes', '/faturas']) prefetchRoute(path)
+  }
 })
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

@@ -1,8 +1,8 @@
-// FinAssist Service Worker — cache imutável para assets e fontes, SWR para o shell HTML.
+// FinAssist Service Worker — cache imutável para assets/fontes e network-first para o shell HTML.
 // NUNCA faz cache de /api/* para garantir privacidade e dados financeiros sempre frescos.
-const CACHE_NAME = 'finassist-shell-v1'
+const CACHE_NAME = 'finassist-shell-v2'
 const IMMUTABLE_PREFIXES = ['/assets/', '/fonts/']
-const SHELL_ASSETS = ['/', '/favicon.svg', '/manifest.webmanifest']
+const SHELL_ASSETS = ['/favicon.svg', '/apple-touch-icon.png', '/manifest.webmanifest']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -44,20 +44,21 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Navegação SPA (HTML): stale-while-revalidate no shell '/' para abertura sub-100ms mesmo em 3G lento.
+  // Navegação SPA (HTML): network-first para nunca servir um index.html antigo apontando para chunks removidos após deploy.
   if (request.mode === 'navigate') {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
-        const cached = await cache.match('/')
-        const networkPromise = fetch(request)
-          .then((res) => {
-            if (res.ok && res.headers.get('content-type')?.includes('text/html')) {
-              cache.put('/', res.clone())
-            }
-            return res
-          })
-          .catch(() => cached)
-        return cached || networkPromise
+        try {
+          const res = await fetch(request)
+          if (res.ok && res.headers.get('content-type')?.includes('text/html')) {
+            cache.put('/', res.clone())
+          }
+          return res
+        } catch {
+          const cached = await cache.match('/')
+          if (cached) return cached
+          throw new Error('offline')
+        }
       }),
     )
   }

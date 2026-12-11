@@ -630,7 +630,7 @@ table.tx td { vertical-align: top; }
 .icon-btn { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; cursor: pointer; color: var(--text-primary); transition: background-color 0.15s ease; }
 .icon-btn:hover { background: var(--surface-2); }
 .icon-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.scrim { position: fixed; inset: 0; z-index: 40; background: rgba(14, 8, 28, 0.5); }
+.scrim { all: unset; position: fixed; inset: 0; z-index: 40; background: rgba(14, 8, 28, 0.5); cursor: pointer; }
 
 @media (min-width: 900px) {
   .app { display: grid; grid-template-columns: 256px minmax(0, 1fr); }
@@ -677,14 +677,14 @@ table.tx td { vertical-align: top; }
 /* Movimento. Cada tela entra rápido (a página é ferramenta, ninguém espera coreografia); barras e medidores
    enchem do zero até o valor, porque é isso que eles medem; cards respondem ao mouse com a sombra. */
 @media (prefers-reduced-motion: no-preference) {
-  .route { animation: route-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) both; }
-  .route .tiles > * { animation: route-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
-  .route .tiles > :nth-child(2) { animation-delay: 40ms; }
-  .route .tiles > :nth-child(3) { animation-delay: 80ms; }
-  .route .tiles > :nth-child(4) { animation-delay: 120ms; }
-  .route .tiles > :nth-child(n + 5) { animation-delay: 160ms; }
-  .bar-fill, .meter-fill, .group-bar div { animation: grow-x 0.8s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: left center; }
-  .split-bar > span { animation: grow-x 0.8s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: left center; }
+  .route { animation: route-in 0.14s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .route .tiles > * { animation: route-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .route .tiles > :nth-child(2) { animation-delay: 20ms; }
+  .route .tiles > :nth-child(3) { animation-delay: 40ms; }
+  .route .tiles > :nth-child(4) { animation-delay: 60ms; }
+  .route .tiles > :nth-child(n + 5) { animation-delay: 80ms; }
+  .bar-fill, .meter-fill, .group-bar div { animation: grow-x 0.5s 0.05s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: left center; }
+  .split-bar > span { animation: grow-x 0.5s 0.05s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: left center; }
   .card, .group-card, .bill { transition: box-shadow 0.25s ease, background-color 0.2s ease, transform 0.2s ease; }
   .side-link svg { transition: color 0.15s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
   @media (hover: hover) { .side-link:hover .side-ico { transform: scale(1.08); } }
@@ -693,19 +693,21 @@ table.tx td { vertical-align: top; }
   .compose-fab:hover { transform: translateY(-2px); }
   .compose-fab:active { transform: scale(0.96); }
 }
-@keyframes route-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes route-in { from { opacity: 0.35; transform: translateY(4px); } }
 @keyframes grow-x { from { transform: scaleX(0); } }
 
 /* Profundidade no escuro: sem sombra visível, o card ganha um fio de luz no topo e um degradê quase imperceptível. */
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme='light'])) .card,
   :root:where(:not([data-theme='light'])) .bal-bank,
+  :root:where(:not([data-theme='light'])) .bal-pace,
   :root:where(:not([data-theme='light'])) .bal-salary,
   :root:where(:not([data-theme='light'])) .group-card,
   :root:where(:not([data-theme='light'])) .bill { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, #ffffff), var(--surface) 140px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px -12px rgba(0, 0, 0, 0.6); }
 }
 :root[data-theme='dark'] .card,
 :root[data-theme='dark'] .bal-bank,
+:root[data-theme='dark'] .bal-pace,
 :root[data-theme='dark'] .bal-salary,
 :root[data-theme='dark'] .group-card,
 :root[data-theme='dark'] .bill { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, #ffffff), var(--surface) 140px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px -12px rgba(0, 0, 0, 0.6); }
@@ -807,9 +809,9 @@ table.tx td { vertical-align: top; }
 @keyframes capi-twinkle { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; } 50% { transform: scale(0.55) rotate(18deg); opacity: 0.35; } }
 @keyframes capi-sweat { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(10px); opacity: 0; } }
 @keyframes capi-hop { 40% { transform: translateY(-5px) rotate(-6deg); } }
-.compose-scrim { position: fixed; inset: 0; z-index: 44; background: rgba(14, 8, 28, 0.32); }
+.compose-scrim { position: fixed; inset: 0; z-index: 50; background: rgba(14, 8, 28, 0.32); }
 .compose {
-  position: fixed; z-index: 45; right: 20px; bottom: 20px; width: min(420px, calc(100vw - 40px)); height: min(560px, calc(100dvh - 40px));
+  position: fixed; z-index: 52; right: 20px; bottom: 20px; width: min(420px, calc(100vw - 40px)); height: min(560px, calc(100dvh - 40px));
   display: flex; flex-direction: column; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow-md);
   border: 1px solid var(--border); overflow: hidden; animation: compose-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -897,8 +899,10 @@ table.tx td { vertical-align: top; }
 /* Barra inferior fixa no celular (thumb-zone) */
 .bottom-nav { display: none; }
 @media (max-width: 899px) {
+  .sidebar { bottom: calc(61px + env(safe-area-inset-bottom)); padding-bottom: 16px; }
+  .scrim { bottom: calc(61px + env(safe-area-inset-bottom)); }
   .bottom-nav {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 44;
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     background: color-mix(in srgb, var(--surface) 94%, transparent);
