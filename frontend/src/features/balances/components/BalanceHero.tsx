@@ -33,8 +33,8 @@ export function BalanceHero({ data, hidden, now }: { data: Balances; hidden: boo
 
         <p className="bal-hero-value">{data.totalInAccount === null ? '—' : <Money value={data.totalInAccount} hidden={hidden} duration={700} />}</p>
 
-        <div className="bal-hero-chips">
-          {data.openInvoices > 0 && (
+        {data.openInvoices > 0 && (
+          <div className="bal-hero-chips">
             <Link to="/faturas" className="bal-aside" onClick={() => trackEvent('quick_action_click', '/faturas')}>
               <span>Cartões</span>
               <strong>
@@ -42,15 +42,17 @@ export function BalanceHero({ data, hidden, now }: { data: Balances; hidden: boo
               </strong>
               <span aria-hidden="true">→</span>
             </Link>
-          )}
-          {/* A Capi reage ao saldo em uma pílula de vidro integrada ao herói. */}
-          <div className={`bal-capi is-${capi.mood}`} key={capi.mood}>
-            <span className="bal-capi-avatar" aria-hidden="true">
-              <Capi mood={capi.mood} size={42} />
-            </span>
-            <p className="bal-capi-line">{capi.line}</p>
           </div>
-        </div>
+        )}
+
+        {/* A Capi reage ao saldo em destaque; tocar nela leva direto para a análise completa. */}
+        <Link to="/coach" className={`bal-capi is-${capi.mood}`} key={capi.mood} aria-label={`Capi diz: ${capi.line}. Abrir análise da Capi.`}>
+          <span className="bal-capi-line">
+            {capi.line}
+            <small className="bal-capi-cta">Ver análise →</small>
+          </span>
+          <Capi mood={capi.mood} size={96} />
+        </Link>
       </div>
       <div className="bal-hero-body">
         <ShareBar institutions={data.institutions} hidden={hidden} />

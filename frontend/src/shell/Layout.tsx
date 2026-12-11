@@ -31,6 +31,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } 
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { useTheme } from '../shared/lib/theme'
 import { logout, useMe } from '../features/auth/api'
+import { Capi } from '../shared/components/Capi'
 import { SyncControl } from '../shared/components/SyncControl'
 import { ComposeFab } from '../shared/components/ComposeFab'
 import { ComposeProvider } from '../shared/lib/compose'
@@ -119,14 +120,17 @@ function MobileBarActions({ pathname }: { pathname: string }) {
     <span className="mobilebar-end">
       <button
         type="button"
-        className="icon-btn"
-        aria-label="Lançar uma transação"
+        className="mobilebar-capi"
+        aria-label="Lançar uma transação com a Capi"
         onClick={() => {
           trackEvent('compose_open')
           setComposeOpen(true)
         }}
       >
-        <Plus size={22} aria-hidden="true" />
+        <Capi mood="neutral" size={34} />
+        <span className="mobilebar-capi-plus" aria-hidden="true">
+          <Plus size={10} strokeWidth={3} />
+        </span>
       </button>
       {pathname === '/' && (
         <button
