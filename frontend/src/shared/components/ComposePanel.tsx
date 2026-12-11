@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Capi } from './Capi'
-import { Mic, Plus, SendHorizontal, Square, X } from 'lucide-react'
+import { Mic, SendHorizontal, Square, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/request'
 import { composeAudio, composeText, type ComposeResult } from '../api/compose'
@@ -228,21 +228,4 @@ export function ComposePanel() {
   )
 }
 
-/** Botão fixo no canto: a Capi abre o painel de qualquer tela (no desktop, com o texto "Lançar" ao lado). */
-export function ComposeFab() {
-  const { open, setOpen } = useCompose()
-  if (open) return null
-  return (
-    <button type="button" className="compose-fab" aria-label="Lançar uma transação" onClick={() => setOpen(true)}>
-      <span className="compose-fab-capi">
-        <Capi mood="neutral" size={58} />
-        <span className="compose-fab-plus" aria-hidden="true">
-          <Plus size={14} strokeWidth={3} />
-        </span>
-      </span>
-      <span className="compose-fab-label" aria-hidden="true">
-        Lançar
-      </span>
-    </button>
-  )
-}
+export { ComposeFab } from './ComposeFab'

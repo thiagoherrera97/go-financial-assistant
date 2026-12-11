@@ -1,49 +1,67 @@
+import { Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { RequireAuth } from './features/auth/RequireAuth'
-import Login from './features/auth/Login'
-import Budget from './features/budget/Budget'
-import CardBills from './features/cards/CardBills'
-import Coach from './features/coach/Coach'
-import Categorize from './features/categorize/Categorize'
-import Compare from './features/compare/Compare'
-import Goals from './features/goals/Goals'
-import Investments from './features/investments/Investments'
-import MonthSheet from './features/month/MonthSheet'
-import Overview from './features/overview/Overview'
-import Panel from './features/balances/Panel'
-import Projection from './features/projection/Projection'
-import Review from './features/review/Review'
-import Settings from './features/settings/Settings'
-import Setup from './features/setup/Setup'
-import Spending from './features/spending/Spending'
-import Transactions from './features/transactions/Transactions'
-import Vendors from './features/vendors/Vendors'
+import {
+  LazyBudget,
+  LazyCardBills,
+  LazyCategorize,
+  LazyCoach,
+  LazyCompare,
+  LazyGoals,
+  LazyInvestments,
+  LazyLogin,
+  LazyMonthSheet,
+  LazyOverview,
+  LazyPanel,
+  LazyProjection,
+  LazyReview,
+  LazySettings,
+  LazySetup,
+  LazySpending,
+  LazyTransactions,
+  LazyVendors,
+} from './routes'
+
+function RouteFallback() {
+  return (
+    <div className="route-fallback" aria-busy="true" aria-label="Carregando tela">
+      <div className="skel skel-title" />
+      <div className="skel skel-hero" />
+      <div className="skel-grid">
+        <div className="skel skel-card" />
+        <div className="skel skel-card" />
+      </div>
+    </div>
+  )
+}
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/setup" element={<Setup />} />
-      <Route element={<RequireAuth />}>
-        <Route path="/" element={<Panel />} />
-        <Route path="/mes" element={<MonthSheet />} />
-        <Route path="/visao-geral" element={<Overview />} />
-        <Route path="/investimentos" element={<Investments />} />
-        <Route path="/comparacoes" element={<Compare />} />
-        <Route path="/transacoes" element={<Transactions />} />
-        <Route path="/faturas" element={<CardBills />} />
-        <Route path="/contas" element={<Navigate to="/" replace />} />
-        <Route path="/projecao" element={<Projection />} />
-        <Route path="/orcamento" element={<Budget />} />
-        <Route path="/revisao" element={<Review />} />
-        <Route path="/metas" element={<Goals />} />
-        <Route path="/fornecedores" element={<Vendors />} />
-        <Route path="/coach" element={<Coach />} />
-        <Route path="/gastos" element={<Spending />} />
-        <Route path="/configuracoes" element={<Settings />} />
-        <Route path="/classificar" element={<Categorize />} />
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
+        <Route path="/login" element={<LazyLogin />} />
+        <Route path="/setup" element={<LazySetup />} />
+        <Route element={<RequireAuth />}>
+          <Route path="/" element={<LazyPanel />} />
+          <Route path="/mes" element={<LazyMonthSheet />} />
+          <Route path="/visao-geral" element={<LazyOverview />} />
+          <Route path="/investimentos" element={<LazyInvestments />} />
+          <Route path="/comparacoes" element={<LazyCompare />} />
+          <Route path="/transacoes" element={<LazyTransactions />} />
+          <Route path="/faturas" element={<LazyCardBills />} />
+          <Route path="/contas" element={<Navigate to="/" replace />} />
+          <Route path="/projecao" element={<LazyProjection />} />
+          <Route path="/orcamento" element={<LazyBudget />} />
+          <Route path="/revisao" element={<LazyReview />} />
+          <Route path="/metas" element={<LazyGoals />} />
+          <Route path="/fornecedores" element={<LazyVendors />} />
+          <Route path="/coach" element={<LazyCoach />} />
+          <Route path="/gastos" element={<LazySpending />} />
+          <Route path="/configuracoes" element={<LazySettings />} />
+          <Route path="/classificar" element={<LazyCategorize />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   )
 }

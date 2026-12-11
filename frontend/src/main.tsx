@@ -5,7 +5,9 @@ import { BrowserRouter } from 'react-router'
 import App from './App'
 import './index.css'
 import { applyStoredTheme } from './shared/lib/theme'
-import { ApiError } from './shared/api/request'
+import { ApiError, request } from './shared/api/request'
+import { initWebVitals } from './shared/lib/tracking'
+import { routeLoaders } from './routes'
 
 applyStoredTheme()
 
@@ -20,8 +22,27 @@ const queryClient: QueryClient = new QueryClient({
       }
     },
   }),
-  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      refetchOnWindowFocus: false,
+      staleTime: 30_000,
+      gcTime: 10 * 60_000,
+    },
+  },
 })
+
+// Elimina o waterfall na entrada: dispara /api/me e os dados + chunk da rota inicial em paralelo.
+const initialPath = window.location.pathname
+if (initialPath !== '/login' && initialPath !== '/setup') {
+  void queryClient.prefetchQuery({ queryKey: ['me'], queryFn: () => request('/api/me'), staleTime: 60_000 })
+  if (initialPath === '/' || initialPath === '/contas') {
+    void routeLoaders['/']()
+    void queryClient.prefetchQuery({ queryKey: ['balances'], queryFn: () => request('/api/balances') })
+    void queryClient.prefetchQuery({ queryKey: ['salary'], queryFn: () => request('/api/salary') })
+    void queryClient.prefetchQuery({ queryKey: ['debts'], queryFn: () => request('/api/debts') })
+  }
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -32,3 +53,28 @@ createRoot(document.getElementById('root')!).render(
     </QueryClientProvider>
   </StrictMode>,
 )
+
+// Telemetria RUM (Web Vitals) e registro do Service Worker fora do caminho crítico de renderização.
+const runIdle = (fn: () => void) => {
+  if ('requestIdleCallback' in window) {
+    window.requestIdleCallback(fn, { timeout: 2500 })
+  } else {
+    setTimeout(fn, 1)
+  }
+}
+
+runIdle(() => {
+  initWebVitals()
+})
+
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener(
+    'load',
+    () => {
+      runIdle(() => {
+        void navigator.serviceWorker.register('/sw.js').catch(() => undefined)
+      })
+    },
+    { once: true },
+  )
+}

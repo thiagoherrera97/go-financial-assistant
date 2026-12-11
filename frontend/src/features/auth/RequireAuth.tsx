@@ -7,7 +7,21 @@ import { needsLogin } from './lib/login'
 
 export function RequireAuth() {
   const me = useMe()
-  if (me.isPending) return <p className="state">Carregando…</p>
+  if (me.isPending) {
+    // Mantém a mesma geometria do shell para evitar layout shift (CLS = 0) durante a checagem de sessão.
+    return (
+      <div className="boot-shell" aria-busy="true" aria-label="Carregando FinAssist">
+        <div className="boot-bar" />
+        <div className="boot-main">
+          <div className="boot-hero" />
+          <div className="boot-grid">
+            <div className="boot-card" />
+            <div className="boot-card" />
+          </div>
+        </div>
+      </div>
+    )
+  }
   // App ainda não configurado: a API só atende o setup.
   if (isSetupRequired(me.error)) return <Navigate to="/setup" replace />
   if (needsLogin(me.error)) return <Navigate to="/login" replace />
