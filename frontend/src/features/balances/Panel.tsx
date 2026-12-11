@@ -5,6 +5,7 @@ import { CyclePaceCard } from './components/CyclePaceCard'
 import { HideValuesToggle } from './components/HideValuesToggle'
 import { InstitutionCard } from './components/InstitutionCard'
 import { QuickRail } from './components/QuickRail'
+import { UpcomingCard } from './components/UpcomingCard'
 import { useHideValues } from './lib/useHideValues'
 import { SalaryCard } from './components/SalaryCard'
 import { DebtsCard } from './components/DebtsCard'
@@ -37,6 +38,7 @@ export default function Panel() {
             <BalanceHero data={data} hidden={hidden} now={now} />
             <QuickRail />
             {cycle.data && <CyclePaceCard cycle={cycle.data} hidden={hidden} now={now} />}
+            <UpcomingCard institutions={data.institutions} cycle={cycle.data} hidden={hidden} now={now} />
             {salary.data && <SalaryCard salary={salary.data} hidden={hidden} />}
             <DebtsCard
               hidden={hidden}

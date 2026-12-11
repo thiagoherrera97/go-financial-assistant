@@ -809,6 +809,7 @@ table.tx td { vertical-align: top; }
   :root:where(:not([data-theme='light'])) .card,
   :root:where(:not([data-theme='light'])) .bal-bank,
   :root:where(:not([data-theme='light'])) .bal-pace,
+  :root:where(:not([data-theme='light'])) .bal-upcoming,
   :root:where(:not([data-theme='light'])) .bal-salary,
   :root:where(:not([data-theme='light'])) .group-card,
   :root:where(:not([data-theme='light'])) .bill { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, #ffffff), var(--surface) 140px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px -12px rgba(0, 0, 0, 0.6); }
@@ -816,6 +817,7 @@ table.tx td { vertical-align: top; }
 :root[data-theme='dark'] .card,
 :root[data-theme='dark'] .bal-bank,
 :root[data-theme='dark'] .bal-pace,
+:root[data-theme='dark'] .bal-upcoming,
 :root[data-theme='dark'] .bal-salary,
 :root[data-theme='dark'] .group-card,
 :root[data-theme='dark'] .bill { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, #ffffff), var(--surface) 140px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px -12px rgba(0, 0, 0, 0.6); }

@@ -97,12 +97,15 @@ export const useSalary = () => useQuery({ queryKey: ['salary'], queryFn: () => r
 
 export interface CurrentCycle {
   month: string
+  startsOn?: string
   endsOn?: string
   leftoverWithPending: number
   incomeTotal: number
   pendingTotal: number
   expensesTotal: number
   toPayTotal: number
+  toPay?: { label: string; date: string; amount: number }[]
+  pending?: { label: string; date: string; amount: number }[]
 }
 
 export const useCurrentCycle = (month: string) =>
