@@ -10,48 +10,74 @@
 .bal-money { font-variant-numeric: tabular-nums; }
 .bal-muted { color: var(--text-muted); }
 
-/* Herói: faixa roxa com o total; abaixo, em superfície, a participação de cada banco. */
-.bal-hero { background: var(--surface); border: 1px solid var(--card-border); border-radius: var(--r-xl); box-shadow: var(--shadow-md); overflow: hidden; }
-/* A faixa tem luz própria: um brilho no canto e o roxo afundando para baixo, como um cartão metálico. */
+/* Herói: superfície Ultravioleta com mesh-aurora, brilho especular e pílulas de vidro. */
+.bal-hero {
+  background: var(--surface);
+  border: 1px solid var(--card-border);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
 .bal-hero-band {
-  position: relative; isolation: isolate; padding: 30px 30px 28px; color: var(--hero-ink);
+  position: relative; isolation: isolate; overflow: hidden;
+  padding: 24px 24px 22px; color: var(--hero-ink);
   background:
-    radial-gradient(70% 120% at 100% 0%, color-mix(in srgb, var(--hero) 72%, #ffffff) 0%, transparent 60%),
-    radial-gradient(90% 120% at 0% 100%, color-mix(in srgb, var(--hero) 60%, #000000) 0%, transparent 70%),
-    var(--hero);
-  background-size: 160% 160%, 100% 100%, 100% 100%;
-  background-position: 100% 0%, 0 0, 0 0;
+    radial-gradient(85% 130% at 100% -10%, rgba(167, 139, 250, 0.58) 0%, transparent 55%),
+    radial-gradient(65% 95% at 12% 110%, rgba(59, 130, 246, 0.42) 0%, transparent 60%),
+    radial-gradient(70% 100% at 88% 100%, rgba(236, 72, 153, 0.24) 0%, transparent 55%),
+    linear-gradient(145deg, #5e27cf 0%, #371583 55%, #1d0c4a 100%);
+  background-size: 130% 130%, 120% 120%, 100% 100%, 100% 100%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
-/* A Capi mora no canto direito da faixa, com a fala num balão acima dela. */
-.bal-capi { position: absolute; right: 22px; bottom: 0; z-index: 1; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; pointer-events: none; }
-.bal-capi .capi { display: block; margin-bottom: -8px; filter: drop-shadow(0 8px 14px rgba(20, 8, 50, 0.35)); }
-.bal-capi-line { max-width: 200px; padding: 7px 12px; border-radius: 14px 14px 4px 14px; background: #ffffff; color: #2a1a4a; font-size: 0.8125rem; font-weight: 600; line-height: 1.35; box-shadow: 0 6px 16px rgba(20, 8, 50, 0.25); }
-@media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme='light'])) .bal-capi-line {
-    background: rgba(24, 21, 31, 0.9); color: #f5f3f9; border: 1px solid rgba(255, 255, 255, 0.14);
-  }
+.bal-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.bal-hero-label { color: rgba(255, 255, 255, 0.76); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+.bal-hero-note {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  font-size: 0.72rem; font-weight: 500; color: rgba(255, 255, 255, 0.88);
 }
-:root[data-theme='dark'] .bal-capi-line {
-  background: rgba(24, 21, 31, 0.9); color: #f5f3f9; border: 1px solid rgba(255, 255, 255, 0.14);
+.bal-live-dot {
+  width: 6px; height: 6px; border-radius: 50%; flex: none;
+  background: #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.24);
 }
-.bal-hero-band > :not(.bal-capi) { position: relative; z-index: 2; max-width: calc(100% - 230px); }
-/* No celular a Capi desce para uma faixa própria no pé do herói, com a fala ao lado. */
-@media (max-width: 640px) {
-  .bal-capi { right: 12px; left: 20px; flex-direction: row; justify-content: flex-end; align-items: flex-end; gap: 8px; }
-  .bal-capi .capi { width: 78px; height: 78px; margin-bottom: -6px; flex: none; }
-  .bal-capi-line { max-width: none; margin-bottom: 26px; font-size: 0.8125rem; border-radius: 14px 14px 4px 14px; }
-  .bal-hero-band > :not(.bal-capi) { max-width: none; }
-  .bal-hero .bal-hero-band { padding-bottom: 92px; }
+.bal-live-dot.is-stale { background: #fbbf24; box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.24); }
+.bal-hero-value {
+  font-size: clamp(2.5rem, 8.5vw, 3.5rem); font-weight: 700; letter-spacing: -0.045em; line-height: 1.04;
+  margin: 14px 0 18px;
 }
-.bal-hero-label { color: var(--hero-muted); font-size: 0.9375rem; font-weight: 500; }
-.bal-hero-value { font-size: clamp(2.5rem, 6.5vw, 3.75rem); font-weight: 650; letter-spacing: -0.04em; line-height: 1.05; margin: 8px 0 12px; }
-/* No roxo o total é sempre branco: o verde de "positivo" brigaria com o fundo. Negativo ganha um rosa legível. */
+/* No roxo o total é sempre branco; negativo ganha um rosa luminoso. */
 .bal-hero-value .bal-money.is-good { color: var(--hero-ink); }
-.bal-hero-value .bal-money.is-bad { color: #ffd0d6; }
-.bal-hero-note { font-size: 0.875rem; color: var(--hero-muted); }
-.bal-hero .bal-aside { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 14px; padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: var(--hero-muted); font-size: 0.8125rem; text-decoration: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); transition: background-color 0.15s ease; }
+.bal-hero-value .bal-money.is-bad { color: #fecdd3; }
+.bal-hero-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bal-hero .bal-aside {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 14px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  color: rgba(255, 255, 255, 0.84); font-size: 0.8125rem; text-decoration: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  transition: background-color 0.15s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
 .bal-hero .bal-aside:hover { background: rgba(255, 255, 255, 0.22); }
-.bal-hero .bal-aside strong, .bal-hero .bal-aside .bal-money.is-bad { color: var(--hero-ink); font-weight: 650; }
+.bal-hero .bal-aside:active { transform: scale(0.96); }
+.bal-hero .bal-aside strong, .bal-hero .bal-aside .bal-money.is-bad { color: var(--hero-ink); font-weight: 700; }
+/* Capi integrada em uma pílula de vidro compacta dentro do herói. */
+.bal-capi {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 3px 13px 3px 4px;
+  border-radius: 999px;
+  background: rgba(12, 8, 24, 0.34); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  margin-left: auto;
+}
+.bal-capi-avatar {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; flex: none;
+  background: rgba(255, 255, 255, 0.14); overflow: hidden;
+}
+.bal-capi-avatar .capi { display: block; width: 34px; height: 34px; margin-top: 3px; }
+.bal-capi-line { font-size: 0.78rem; font-weight: 600; color: rgba(255, 255, 255, 0.94); line-height: 1.25; }
+@media (max-width: 640px) {
+  .bal-capi { margin-left: 0; }
+}
 .bal-hero-body { padding: 20px 28px 22px; }
 .bal-hero-body:empty { display: none; }
 .bal-share { display: flex; gap: 3px; height: 10px; margin: 0 0 16px; border-radius: 999px; overflow: hidden; }
@@ -67,15 +93,27 @@
   .bal-quick-actions { display: none; }
 }
 .bal-salary { margin-top: 16px; background: var(--surface); border: 1px solid var(--card-border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); padding: 20px; }
-.bal-pace { margin-top: 14px; background: var(--surface); border: 1px solid var(--card-border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); padding: 16px 20px; }
-.bal-pace-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.bal-pace h2 { font-size: 0.9375rem; font-weight: 600; color: var(--text-secondary); margin: 0; }
-.bal-pace-value { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.025em; margin: 0; white-space: nowrap; }
-.bal-pace-sub { margin: 4px 0 0; font-size: 0.8125rem; color: var(--text-muted); }
-.bal-pace-sub strong { color: var(--text-primary); font-weight: 600; }
-.bal-pace-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--grid); font-size: 0.8125rem; font-weight: 600; }
-.bal-pace-link { text-decoration: none; }
-.bal-pace-link:hover { text-decoration: underline; }
+.bal-pace {
+  margin-top: 14px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--card-border));
+  border-radius: var(--r-lg); box-shadow: var(--shadow-sm); padding: 16px 20px;
+}
+.bal-pace-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.bal-pace h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); margin: 0; }
+.bal-pace-value { font-size: 1.625rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; margin: 4px 0 0; white-space: nowrap; }
+.bal-pace-pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px;
+  background: color-mix(in srgb, var(--good) 13%, transparent); color: var(--good);
+  font-size: 0.78rem; font-weight: 600; white-space: nowrap;
+}
+.bal-pace-pill.is-bad { background: color-mix(in srgb, var(--bad) 13%, transparent); color: var(--bad); }
+.bal-pace-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--grid); }
+.bal-pace-link {
+  display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 999px;
+  background: var(--surface-2); color: var(--text-primary); font-size: 0.8125rem; font-weight: 600; text-decoration: none;
+  transition: background-color 0.15s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bal-pace-link:active { transform: scale(0.96); }
+.bal-pace-link.is-primary { margin-left: auto; background: var(--accent-soft); color: var(--accent-ink); }
 .bal-salary-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
 .bal-salary-head h2 { font-size: 1.0625rem; font-weight: 650; letter-spacing: -0.01em; margin: 0; }
 .bal-salary-head p { margin: 0; color: var(--text-secondary); }
@@ -100,7 +138,15 @@
 .bal-mark img { width: 100%; height: 100%; object-fit: contain; padding: 15%; }
 
 .bal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 16px; align-items: stretch; }
-.bal-bank { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--card-border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); padding: 20px; transition: box-shadow 0.25s ease; }
+.bal-bank {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column;
+  background:
+    radial-gradient(65% 80% at 100% 0%, color-mix(in srgb, var(--brand) 10%, transparent) 0%, transparent 65%),
+    var(--surface);
+  border: 1px solid var(--card-border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); padding: 20px;
+  transition: box-shadow 0.25s ease, transform 0.2s ease;
+}
 .bal-bank:hover { box-shadow: var(--shadow-md); }
 .bal-bank-head { display: flex; align-items: center; gap: 12px; }
 .bal-bank-id { display: flex; flex-direction: column; min-width: 0; }
@@ -116,14 +162,15 @@
 /* Cartão: um plástico escuro com a luz da cor do banco vazando do canto. Assim todo cartão tem a mesma
    presença (nada de vermelho berrante ou cinza lamacento) e o texto é sempre branco sobre escuro. */
 .bal-card {
-  --brand-glow: color-mix(in srgb, var(--brand) 55%, transparent);
+  --brand-glow: color-mix(in srgb, var(--brand) 60%, transparent);
   position: relative; isolation: isolate; overflow: hidden;
   display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-height: 210px; width: 100%; max-width: 360px; margin-inline: auto;
-  color: #ffffff; border-radius: 18px; padding: 18px 20px;
+  color: #ffffff; border-radius: 20px; padding: 20px;
   background:
-    radial-gradient(130% 110% at 100% 0%, var(--brand-glow) 0%, transparent 62%),
-    linear-gradient(155deg, color-mix(in srgb, var(--brand) 30%, #1b1724) 0%, #0f0d15 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 10px 28px -8px color-mix(in srgb, var(--brand) 45%, rgba(10, 6, 20, 0.6));
+    radial-gradient(125% 110% at 100% -5%, var(--brand-glow) 0%, transparent 58%),
+    radial-gradient(80% 90% at 0% 105%, rgba(255, 255, 255, 0.08) 0%, transparent 55%),
+    linear-gradient(155deg, color-mix(in srgb, var(--brand) 26%, #181423) 0%, #0b0911 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.09), 0 16px 34px -10px color-mix(in srgb, var(--brand) 48%, rgba(8, 5, 18, 0.72));
 }
 /* Reflexo que atravessa o cartão ao passar o mouse; um filho anima, o cartão fica parado. */
 .bal-card::after {
@@ -138,7 +185,15 @@
 .bal-card-top svg { vertical-align: -3px; }
 .bal-card-invoice { font-size: 1.75rem; line-height: 1.2; font-weight: 650; letter-spacing: -0.03em; margin-top: 4px; }
 .bal-card-sub { font-size: 0.8125rem; opacity: 0.92; }
-.bal-card-link { display: inline-block; margin-top: 8px; font-size: 0.8125rem; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.bal-card-link {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; min-height: 32px; padding: 4px 12px;
+  border-radius: 999px; background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  font-size: 0.78rem; font-weight: 600; color: #ffffff; text-decoration: none;
+  transition: background-color 0.15s ease, transform 0.14s ease;
+}
+.bal-card-link:hover { background: rgba(255, 255, 255, 0.22); }
+.bal-card-link:active { transform: scale(0.96); }
 .bal-pill { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 2px 10px; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; background: rgba(255, 255, 255, 0.14); }
 .bal-pill.is-alert { outline: 2px solid currentColor; outline-offset: -2px; }
 .bal-meter { height: 6px; margin: 12px 0 6px; border-radius: 5px; overflow: hidden; background: rgba(255, 255, 255, 0.16); }
@@ -157,24 +212,24 @@
 @media (prefers-reduced-motion: no-preference) {
   .bal-share span { transition: width 0.6s ease; }
   .bal-skel { animation: bal-pulse 1.4s ease-in-out infinite; }
-  /* O momento do Painel: a luz da faixa assenta no canto enquanto o total sobe até o valor. */
-  .bal-hero-band { animation: bal-light 1.1s cubic-bezier(0.16, 1, 0.3, 1) both; }
-  .bal-hero-value { animation: bal-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
-  .bal-share span { animation: bal-grow 0.9s 0.25s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: left center; }
-  .bal-meter i, .bal-debt-bar span { animation: bal-grow 0.9s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: left center; }
+  /* O momento do Painel: luz suave de aurora no herói enquanto o número sobe. */
+  .bal-hero-band { animation: bal-aurora 14s ease-in-out infinite alternate; }
+  .bal-hero-value { animation: bal-rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .bal-share span { animation: bal-grow 0.7s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: left center; }
+  .bal-meter i, .bal-debt-bar span { animation: bal-grow 0.7s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: left center; }
   .bal-card::after { transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
   .bal-card:hover::after { transform: translateX(100%); }
-  .bal-capi { animation: capi-pop 0.7s 0.35s cubic-bezier(0.34, 1.4, 0.64, 1) both; transform-origin: bottom right; }
-  .bal-capi-line { animation: capi-pop 0.5s 0.75s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: bottom right; }
 }
-@keyframes capi-pop { from { opacity: 0; transform: translateY(16px) scale(0.85); } }
+@keyframes bal-aurora {
+  0% { background-position: 100% 0%, 0% 100%, 100% 100%, 0 0; }
+  100% { background-position: 65% 25%, 30% 80%, 80% 70%, 0 0; }
+}
 @keyframes bal-pulse { 50% { opacity: 0.55; } }
-@keyframes bal-light { from { background-position: 30% 60%, 0 0, 0 0; } }
-@keyframes bal-rise { from { opacity: 0.4; transform: translateY(6px); filter: blur(4px); } }
+@keyframes bal-rise { from { opacity: 0.4; transform: translateY(5px); } }
 @keyframes bal-grow { from { transform: scaleX(0); } }
 @media (max-width: 640px) {
-  .bal-hero-band { padding: 22px 20px; }
-  .bal-hero-body { padding: 16px 20px 18px; }
+  .bal-hero-band { padding: 20px 18px 18px; }
+  .bal-hero-body { padding: 14px 18px 16px; }
   .bal-btn { min-height: 44px; }
   .bal-legend { flex-direction: column; gap: 10px; }
   .bal-legend li { width: 100%; }

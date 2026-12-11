@@ -18,31 +18,39 @@ export function BalanceHero({ data, hidden, now }: { data: Balances; hidden: boo
   return (
     <section className="bal-hero" aria-labelledby="bal-total-label">
       <div className="bal-hero-band">
-        {/* A Capi reage ao saldo; a fala é texto de verdade, então quem usa leitor de tela também ouve. */}
-        <div className={`bal-capi is-${capi.mood}`} key={capi.mood}>
-          <p className="bal-capi-line">{capi.line}</p>
-          <Capi mood={capi.mood} size={104} />
+        <div className="bal-hero-top">
+          <p className="bal-hero-label" id="bal-total-label">
+            Total em conta
+          </p>
+          <p className="bal-hero-note">
+            <span className={`bal-live-dot ${stale ? 'is-stale' : ''}`} aria-hidden="true" />
+            {data.totalInAccount === null
+              ? 'Sem conta sincronizada'
+              : `${banks} ${banks === 1 ? 'banco' : 'bancos'}`}
+            {data.asOf && ` · ${freshnessText(data.asOf, now)}`}
+          </p>
         </div>
-        <p className="bal-hero-label" id="bal-total-label">
-          Total em conta
-        </p>
-        <p className="bal-hero-value">{data.totalInAccount === null ? '—' : <Money value={data.totalInAccount} hidden={hidden} duration={900} />}</p>
-        <p className="bal-hero-note">
-          {data.totalInAccount === null
-            ? 'Nenhuma conta corrente sincronizada'
-            : `${banks} ${banks === 1 ? 'banco' : 'bancos'}`}
-          {data.asOf && ` · dados do banco de ${freshnessText(data.asOf, now)}`}
-          {stale && ' · há bancos desatualizados'}
-        </p>
-        {data.openInvoices > 0 && (
-          <Link to="/faturas" className="bal-aside" onClick={() => trackEvent('quick_action_click', '/faturas')}>
-            <span>Cartões (à parte):</span>
-            <strong>
-              <StaticMoney value={data.openInvoices} hidden={hidden} bad />
-            </strong>
-            <span aria-hidden="true">→</span>
-          </Link>
-        )}
+
+        <p className="bal-hero-value">{data.totalInAccount === null ? '—' : <Money value={data.totalInAccount} hidden={hidden} duration={700} />}</p>
+
+        <div className="bal-hero-chips">
+          {data.openInvoices > 0 && (
+            <Link to="/faturas" className="bal-aside" onClick={() => trackEvent('quick_action_click', '/faturas')}>
+              <span>Cartões</span>
+              <strong>
+                <StaticMoney value={data.openInvoices} hidden={hidden} bad />
+              </strong>
+              <span aria-hidden="true">→</span>
+            </Link>
+          )}
+          {/* A Capi reage ao saldo em uma pílula de vidro integrada ao herói. */}
+          <div className={`bal-capi is-${capi.mood}`} key={capi.mood}>
+            <span className="bal-capi-avatar" aria-hidden="true">
+              <Capi mood={capi.mood} size={42} />
+            </span>
+            <p className="bal-capi-line">{capi.line}</p>
+          </div>
+        </div>
       </div>
       <div className="bal-hero-body">
         <ShareBar institutions={data.institutions} hidden={hidden} />

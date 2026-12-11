@@ -50,7 +50,7 @@ export function CreditCardTile({ card, color, hidden }: { card: BalanceCard; col
           </p>
         )}
         <Link className="bal-card-link" to={`/faturas?cartao=${card.id}`}>
-          Ver a fatura e conferir com o banco →
+          Conferir fatura →
         </Link>
       </div>
       {hasLimit ? (
