@@ -49,7 +49,7 @@ function Body({ data, stale }: { data: SubcategorySpend; stale: boolean }) {
           <h2 className="chart-title" id="h-cuts">
             Onde cortar
           </h2>
-          <p className="chart-sub">O supérfluo do mês, do que mais pesa para o que menos pesa. Clique para ver as compras.</p>
+          <p className="chart-sub">O supérfluo do mês, do que mais pesa para o que menos pesa. Abra para ver as compras.</p>
           {cuts.length === 0 ? <p className="state">Nada supérfluo neste mês.</p> : <CutList items={cuts.slice(0, TOP)} showSaving />}
         </section>
         <section className="card" aria-labelledby="h-review">

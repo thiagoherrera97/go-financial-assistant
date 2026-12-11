@@ -26,6 +26,14 @@
 .bal-capi { position: absolute; right: 22px; bottom: 0; z-index: 1; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; pointer-events: none; }
 .bal-capi .capi { display: block; margin-bottom: -8px; filter: drop-shadow(0 8px 14px rgba(20, 8, 50, 0.35)); }
 .bal-capi-line { max-width: 200px; padding: 7px 12px; border-radius: 14px 14px 4px 14px; background: #ffffff; color: #2a1a4a; font-size: 0.8125rem; font-weight: 600; line-height: 1.35; box-shadow: 0 6px 16px rgba(20, 8, 50, 0.25); }
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme='light'])) .bal-capi-line {
+    background: rgba(24, 21, 31, 0.9); color: #f5f3f9; border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+}
+:root[data-theme='dark'] .bal-capi-line {
+  background: rgba(24, 21, 31, 0.9); color: #f5f3f9; border: 1px solid rgba(255, 255, 255, 0.14);
+}
 .bal-hero-band > :not(.bal-capi) { position: relative; z-index: 2; max-width: calc(100% - 230px); }
 /* No celular a Capi desce para uma faixa própria no pé do herói, com a fala ao lado. */
 @media (max-width: 640px) {
@@ -41,7 +49,8 @@
 .bal-hero-value .bal-money.is-good { color: var(--hero-ink); }
 .bal-hero-value .bal-money.is-bad { color: #ffd0d6; }
 .bal-hero-note { font-size: 0.875rem; color: var(--hero-muted); }
-.bal-hero .bal-aside { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-top: 18px; padding: 8px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.14); color: var(--hero-muted); font-size: 0.8125rem; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.bal-hero .bal-aside { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 14px; padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: var(--hero-muted); font-size: 0.8125rem; text-decoration: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); transition: background-color 0.15s ease; }
+.bal-hero .bal-aside:hover { background: rgba(255, 255, 255, 0.22); }
 .bal-hero .bal-aside strong, .bal-hero .bal-aside .bal-money.is-bad { color: var(--hero-ink); font-weight: 650; }
 .bal-hero-body { padding: 20px 28px 22px; }
 .bal-hero-body:empty { display: none; }
@@ -53,9 +62,9 @@
 .bal-quick-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--grid); }
 .bal-hero-body > .bal-quick-actions:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .bal-quick-btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-size: 0.875rem; min-height: 36px; padding: 0 14px; }
-@media (max-width: 520px) {
-  .bal-quick-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bal-quick-btn { justify-content: center; }
+@media (max-width: 899px) {
+  /* No celular, a barra inferior e o botão + no topo já oferecem esses atalhos. */
+  .bal-quick-actions { display: none; }
 }
 .bal-salary { margin-top: 16px; background: var(--surface); border: 1px solid var(--card-border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); padding: 20px; }
 .bal-salary-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
@@ -158,7 +167,9 @@
   .bal-hero-band { padding: 22px 20px; }
   .bal-hero-body { padding: 16px 20px 18px; }
   .bal-btn { min-height: 44px; }
-  .bal-legend { flex-direction: column; }
+  .bal-legend { flex-direction: column; gap: 10px; }
+  .bal-legend li { width: 100%; }
+  .bal-legend strong { margin-left: auto; }
   .bal-table summary { min-height: 44px; display: flex; align-items: center; }
 }
 

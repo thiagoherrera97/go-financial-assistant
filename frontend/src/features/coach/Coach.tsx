@@ -104,11 +104,12 @@ export default function Coach() {
 
 function SendPreview({ p }: { p: CoachPreview }) {
   return (
-    <section className="card" aria-labelledby="preview-title">
-      <h2 className="chart-title" id="preview-title">
-        O que será enviado ao {p.provider}
-      </h2>
-      <p className="chart-sub">
+    <details className="card coach-preview">
+      <summary className="coach-preview-summary">
+        <span className="chart-title">O que será enviado ao {p.provider}</span>
+        <span className="coach-preview-hint">Ver detalhes</span>
+      </summary>
+      <p className="chart-sub section-gap">
         Nada é enviado até você clicar em &quot;Analisar com IA&quot;, e nunca em segundo plano. Para tirar um item do envio, dispense-o na
         Revisão.
       </p>
@@ -131,6 +132,6 @@ function SendPreview({ p }: { p: CoachPreview }) {
         <summary>Ver o JSON exato ({p.bytes} bytes)</summary>
         <pre>{JSON.stringify(p.context, null, 2)}</pre>
       </details>
-    </section>
+    </details>
   )
 }

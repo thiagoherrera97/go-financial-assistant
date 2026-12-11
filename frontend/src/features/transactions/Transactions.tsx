@@ -1,4 +1,4 @@
-import { CalendarClock, CalendarDays, LayoutGrid, List } from 'lucide-react'
+import { CalendarClock, CalendarDays, LayoutGrid, List, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { CategoryChip } from '../../shared/components/CategoryChip'
 import { GroupCard } from './components/GroupCard'
@@ -48,6 +48,9 @@ export default function Transactions() {
     .filter((s) => s.category === params.get('categoria'))
     .map((s) => ({ value: s.code, label: s.label }))
 
+  const activeFilters = ['tipo', 'categoria', 'sub', 'essencial', 'forma', 'conta'].filter((k) => Boolean(params.get(k))).length
+  const [filtersOpen, setFiltersOpen] = useState(activeFilters > 0)
+
   const select = (key: string, label: string, options: { value: string; label: string }[], also: Record<string, string> = {}) => (
     <label className="field">
       <span className="sr-only">{label}</span>
@@ -95,14 +98,27 @@ export default function Transactions() {
           Todos os meses
         </label>
       </div>
-      <div className="filters">
+      <div className="tx-search-row">
+        <SearchBox value={params.get('q') ?? ''} onCommit={(q) => update({ q })} />
+        <button
+          type="button"
+          className="btn tx-filter-toggle"
+          aria-expanded={filtersOpen}
+          aria-pressed={filtersOpen || activeFilters > 0}
+          onClick={() => setFiltersOpen((v) => !v)}
+        >
+          <SlidersHorizontal size={16} aria-hidden="true" />
+          <span>Filtros</span>
+          {activeFilters > 0 && <span className="tx-filter-badge">{activeFilters}</span>}
+        </button>
+      </div>
+      <div className={`tx-filter-drawer ${filtersOpen ? 'is-open' : ''}`}>
         {select('tipo', 'Tipo', KINDS)}
         {select('categoria', 'Categoria', CATEGORIES, { sub: '' })}
         {subOptions.length > 0 && select('sub', 'Subcategoria', subOptions)}
         {select('essencial', 'Essencial ou supérfluo', ESSENTIAL_FILTERS)}
         {select('forma', 'Forma de pagamento', PAYMENT_METHODS)}
         {select('conta', 'Conta ou cartão', (accounts.data ?? []).map((a) => ({ value: a.id, label: `${a.name} ${a.last4}`.trim() })))}
-        <SearchBox value={params.get('q') ?? ''} onCommit={(q) => update({ q })} />
       </div>
 
       <Summary groups={categories.data} expected={pending.total} toPay={toPay.total} />

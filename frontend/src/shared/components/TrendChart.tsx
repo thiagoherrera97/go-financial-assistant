@@ -1,4 +1,4 @@
-import { lazy, Suspense, useId, useState } from 'react'
+import { lazy, Suspense, useId, useState, type ReactNode } from 'react'
 import { type ChartRow, type Series } from '../lib/chart'
 import { formatBRL } from '../lib/format'
 import { trackEvent } from '../lib/tracking'
@@ -13,9 +13,11 @@ interface Props {
   rows: ChartRow[]
   /** Dados antigos mantidos na tela enquanto os novos carregam. */
   stale: boolean
+  /** Controles extras alinhados ao cabeçalho do gráfico (ex.: alternar 6m / 12m). */
+  controls?: ReactNode
 }
 
-export function TrendChart({ title, series, variant = 'bars', rows, stale }: Props) {
+export function TrendChart({ title, series, variant = 'bars', rows, stale, controls }: Props) {
   const [asTable, setAsTable] = useState(false)
   const titleId = useId()
 
@@ -33,9 +35,12 @@ export function TrendChart({ title, series, variant = 'bars', rows, stale }: Pro
         <h2 className="chart-title" id={titleId}>
           {title}
         </h2>
-        <button type="button" className="btn" aria-pressed={asTable} onClick={toggleTable}>
-          {asTable ? 'Ver gráfico' : 'Ver como tabela'}
-        </button>
+        <div className="chart-head-actions">
+          {controls}
+          <button type="button" className="btn btn-small" aria-pressed={asTable} onClick={toggleTable}>
+            {asTable ? 'Gráfico' : 'Tabela'}
+          </button>
+        </div>
       </div>
       {/* Uma série só não precisa de legenda: o título já diz o que está plotado. */}
       {series.length > 1 && (

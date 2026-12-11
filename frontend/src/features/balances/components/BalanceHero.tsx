@@ -35,12 +35,13 @@ export function BalanceHero({ data, hidden, now }: { data: Balances; hidden: boo
           {stale && ' · há bancos desatualizados'}
         </p>
         {data.openInvoices > 0 && (
-          <p className="bal-aside">
-            Saldo devedor dos cartões, à parte (não subtraído do total):{' '}
+          <Link to="/faturas" className="bal-aside" onClick={() => trackEvent('quick_action_click', '/faturas')}>
+            <span>Cartões (à parte):</span>
             <strong>
               <StaticMoney value={data.openInvoices} hidden={hidden} bad />
             </strong>
-          </p>
+            <span aria-hidden="true">→</span>
+          </Link>
         )}
       </div>
       <div className="bal-hero-body">

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { QueryState } from '../../shared/components/QueryState'
 import { MonthFilter } from '../../shared/components/MonthFilter'
 import { TrendChart } from '../../shared/components/TrendChart'
@@ -14,11 +15,12 @@ import { useExpectedExpenses, useExpectedIncome } from '../../shared/api/expecte
 
 export default function Overview() {
   const { month, setMonth, now } = useMonth()
+  const [range, setRange] = useState<6 | 12>(() => (typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches ? 6 : 12))
   const summary = useSummary(month)
   // Salário e entradas recorrentes do ciclo que ainda não caíram: entram em Receitas e no Saldo.
   const expected = useExpectedIncome(month, true)
   const toPay = useExpectedExpenses(month, true)
-  const series = useTimeseries(shiftMonth(month, -11), month)
+  const series = useTimeseries(shiftMonth(month, -(range - 1)), month)
 
   return (
     <>
@@ -35,7 +37,24 @@ export default function Overview() {
       </QueryState>
 
       <QueryState query={series}>
-        {(data) => <TrendChart series={INCOME_EXPENSE} title="Receitas e despesas por mês" rows={toMonthRows(data)} stale={series.isPlaceholderData} />}
+        {(data) => (
+          <TrendChart
+            series={INCOME_EXPENSE}
+            title="Receitas e despesas por mês"
+            rows={toMonthRows(data)}
+            stale={series.isPlaceholderData}
+            controls={
+              <>
+                <button type="button" className="btn btn-small" aria-pressed={range === 6} onClick={() => setRange(6)}>
+                  6m
+                </button>
+                <button type="button" className="btn btn-small" aria-pressed={range === 12} onClick={() => setRange(12)}>
+                  12m
+                </button>
+              </>
+            }
+          />
+        )}
       </QueryState>
     </>
   )

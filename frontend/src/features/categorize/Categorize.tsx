@@ -72,10 +72,6 @@ export default function Categorize() {
                 a IA nunca os vê.
               </p>
 
-              <SalaryReview />
-
-              <TransfersReview />
-
               <AiCard data={data} agreedHash={agreedHash} setAgreedHash={setAgreedHash} suggest={suggest} />
 
               {(apply.isError || changed !== null) && (
@@ -138,6 +134,10 @@ export default function Categorize() {
                   <Check size={14} aria-hidden="true" /> Aplicar as {pending.length} escolhas{data.groups.length > PAGE_SIZE ? ' (de todas as páginas)' : ''}
                 </button>
               )}
+
+              <SalaryReview />
+
+              <TransfersReview />
             </>
           )
         }}

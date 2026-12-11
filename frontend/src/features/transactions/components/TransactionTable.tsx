@@ -1,3 +1,4 @@
+import { useState, type MouseEvent } from 'react'
 import { describeAmount, formatBankTime, formatDay } from '../lib/transactions'
 import { CategoryChip } from '../../../shared/components/CategoryChip'
 import { DeleteManual } from './DeleteManual'
@@ -18,6 +19,12 @@ export function TransactionTable({ items, hideCategory = false }: { items: Trans
   const recurring = useRecurringDraft()
   // Mesma consulta do card de Recorrências (já em cache): diz quais transações já contam para uma recorrência.
   const flows = useRecurringFlows().data ?? []
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+
+  function toggleRow(id: string, e: MouseEvent<HTMLTableRowElement>) {
+    if ((e.target as HTMLElement).closest('button, a, input, select, textarea, label')) return
+    setExpandedId((prev) => (prev === id ? null : id))
+  }
   return (
     <div className="table-scroll">
       <table className="data tx">
@@ -45,8 +52,9 @@ export function TransactionTable({ items, hideCategory = false }: { items: Trans
           {items.map((t) => {
             const a = describeAmount(t)
             const time = formatBankTime(t.bankTime)
+            const expanded = expandedId === t.id
             return (
-              <tr key={t.id}>
+              <tr key={t.id} className={expanded ? 'is-expanded' : undefined} onClick={(e) => toggleRow(t.id, e)}>
                 <td>
                   {t.purchaseDate ? (
                     <span title={`Compra parcelada em ${formatDay(t.purchaseDate)}; a parcela cai na fatura de ${formatDay(t.date)}`}>
