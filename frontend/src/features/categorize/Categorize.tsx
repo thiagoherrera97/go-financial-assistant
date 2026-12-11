@@ -1,11 +1,15 @@
 import './styles.css'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Bot, Check, ShieldAlert } from 'lucide-react'
-import { useState } from 'react'
+import { Bot, Check, ShieldAlert, Sparkles } from 'lucide-react'
+import { useState, type CSSProperties } from 'react'
+import { Link } from 'react-router'
+import { Capi } from '../../shared/components/Capi'
 import { QueryState } from '../../shared/components/QueryState'
 import { Pager } from '../../shared/components/Pager'
 import { StatTile } from '../../shared/components/StatTile'
+import { categoryVisual } from '../../shared/lib/categoryVisual'
 import { cleanLabel } from '../../shared/lib/labels'
+import { showToast } from '../../shared/lib/toast'
 import { groupSummary, pageOf, pendingChoices, totalOf, withSuggestions } from './lib/categorize'
 import { formatBRL } from '../../shared/lib/format'
 import { setCategoryRule, suggestCategories, useCategorize } from './api'
@@ -36,15 +40,22 @@ export default function Categorize() {
     onSuccess: (total, items) => {
       setChanged(total)
       setChoice((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => !items.some((i) => i.key === k))))
+      showToast(
+        `${total} ${total === 1 ? 'lançamento reclassificado' : 'lançamentos reclassificados'}`,
+        'ok',
+        2600,
+      )
       // A categoria muda em todas as telas.
       return queryClient.invalidateQueries()
     },
+    onError: () => showToast('Não foi possível aplicar agora', 'bad', 3200),
   })
   const suggest = useMutation({
     mutationFn: (hash: string) => suggestCategories(hash),
     onSuccess: ({ suggestions }) => {
       setChoice((prev) => withSuggestions(prev, suggestions))
       setFromAI((prev) => new Set([...prev, ...suggestions.map((s) => s.key)]))
+      showToast(`${suggestions.length} sugestões prontas para revisar`, 'info', 2800)
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['categorize'] }),
   })
@@ -62,14 +73,14 @@ export default function Categorize() {
                 <StatTile
                   label="Contas em Outros"
                   value={String(data.groups.length)}
+                  tone={data.groups.length === 0 ? 'good' : undefined}
                   note="Da maior para a menor; o nome aparece só para você."
                 />
                 <StatTile label="Valor coberto pela lista" value={formatBRL(totalOf(data.groups))} />
               </div>
               <p className="tile-note section-gap">
-                Escolha a categoria de cada conta e aplique: as despesas antigas dela mudam de categoria e as próximas sincronizações já
-                chegam classificadas. &quot;Manter em Outros&quot; tira a conta da lista. Pix e transferências só você sabe do que se trata;
-                a IA nunca os vê.
+                Toque na categoria de cada conta e aplique: as despesas antigas dela mudam de categoria e as próximas sincronizações já
+                chegam classificadas. &quot;Manter em Outros&quot; tira a conta da lista.
               </p>
 
               <AiCard data={data} agreedHash={agreedHash} setAgreedHash={setAgreedHash} suggest={suggest} />
@@ -83,42 +94,89 @@ export default function Categorize() {
               )}
 
               {data.groups.length === 0 ? (
-                <p className="state">Nenhuma conta em Outros sem classificação.</p>
+                <section className="card classify-zero section-gap" aria-label="Tudo classificado">
+                  <Capi mood="happy" size={84} />
+                  <div className="classify-zero-copy">
+                    <span className="classify-zero-eyebrow">
+                      <Sparkles size={13} aria-hidden="true" /> Tudo em dia
+                    </span>
+                    <h2>Nenhuma conta pendente em &quot;Outros&quot;!</h2>
+                    <p className="tile-note">
+                      A Capi aprovou: seus gráficos por categoria e o diagnóstico mensal agora estão super precisos.
+                    </p>
+                    <div className="action-pills">
+                      <Link to="/gastos" className="action-pill is-accent">
+                        Ver gastos por categoria →
+                      </Link>
+                      <Link to="/coach" className="action-pill">
+                        Abrir análise da Capi
+                      </Link>
+                    </div>
+                  </div>
+                </section>
               ) : (
                 <ul className="classify-list section-gap">
-                  {items.map((g) => (
-                    <li key={g.key} className="classify-row">
-                      <span className="classify-name">
-                        <strong>{cleanLabel(g.label)}</strong>
-                        {g.transfer && <span className="badge">Pix/transferência</span>}
-                        {fromAI.has(g.key) && choice[g.key] && (
-                          <span className="badge">
-                            <Bot size={11} aria-hidden="true" /> sugestão da IA
+                  {items.map((g) => {
+                    const picked = choice[g.key] ?? ''
+                    const pickedLabel = data.categories.find((c) => c.value === picked)?.label
+                    return (
+                      <li key={g.key} className={`classify-card ${picked ? 'is-picked' : ''}`}>
+                        <div className="classify-head">
+                          <span className="classify-name">
+                            <strong>{cleanLabel(g.label)}</strong>
+                            <span className="classify-badges">
+                              {g.transfer && <span className="badge">Pix/transferência</span>}
+                              {fromAI.has(g.key) && picked && (
+                                <span className="badge">
+                                  <Bot size={11} aria-hidden="true" /> sugestão da IA
+                                </span>
+                              )}
+                            </span>
+                            <span className="bill-meta">{groupSummary(g)}</span>
                           </span>
-                        )}
-                        <span className="bill-meta">{groupSummary(g)}</span>
-                      </span>
-                      <label>
-                        <span className="sr-only">Categoria de {cleanLabel(g.label)}</span>
-                        <select value={choice[g.key] ?? ''} onChange={(e) => setChoice((prev) => ({ ...prev, [g.key]: e.target.value }))}>
-                          <option value="">Escolher…</option>
-                          {data.categories.map((c) => (
-                            <option key={c.value} value={c.value}>
-                              {c.value === 'OTHER' ? 'Manter em Outros' : c.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <button
-                        type="button"
-                        className="btn btn-small"
-                        disabled={!choice[g.key] || apply.isPending}
-                        onClick={() => apply.mutate([{ key: g.key, category: choice[g.key] }])}
-                      >
-                        Aplicar
-                      </button>
-                    </li>
-                  ))}
+                          <button
+                            type="button"
+                            className={`btn btn-small ${picked ? 'btn-primary' : ''}`}
+                            disabled={!picked || apply.isPending}
+                            onClick={() => apply.mutate([{ key: g.key, category: picked }])}
+                          >
+                            <Check size={14} aria-hidden="true" />
+                            {picked ? (picked === 'OTHER' ? 'Manter' : `Aplicar · ${pickedLabel ?? picked}`) : 'Aplicar'}
+                          </button>
+                        </div>
+
+                        <div className="classify-pills" role="radiogroup" aria-label={`Categoria de ${cleanLabel(g.label)}`}>
+                          {data.categories.map((c) => {
+                            const vis = categoryVisual(c.value)
+                            const Icon = vis.Icon
+                            const active = picked === c.value
+                            const label = c.value === 'OTHER' ? 'Manter em Outros' : c.label
+                            return (
+                              <button
+                                key={c.value}
+                                type="button"
+                                role="radio"
+                                aria-checked={active}
+                                className={`classify-pill ${active ? 'is-active' : ''}`}
+                                style={{ '--cat-c': vis.color } as CSSProperties}
+                                onClick={() =>
+                                  setChoice((prev) => ({
+                                    ...prev,
+                                    [g.key]: prev[g.key] === c.value ? '' : c.value,
+                                  }))
+                                }
+                              >
+                                <span className="classify-pill-ico" aria-hidden="true">
+                                  <Icon size={13} />
+                                </span>
+                                <span>{label}</span>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </li>
+                    )
+                  })}
                 </ul>
               )}
               {data.groups.length > PAGE_SIZE && (
@@ -127,11 +185,12 @@ export default function Categorize() {
               {pending.length > 1 && (
                 <button
                   type="button"
-                  className="btn btn-primary section-gap"
+                  className="btn btn-primary section-gap classify-batch"
                   disabled={apply.isPending}
                   onClick={() => apply.mutate(pending)}
                 >
-                  <Check size={14} aria-hidden="true" /> Aplicar as {pending.length} escolhas{data.groups.length > PAGE_SIZE ? ' (de todas as páginas)' : ''}
+                  <Check size={15} aria-hidden="true" /> Aplicar as {pending.length} escolhas
+                  {data.groups.length > PAGE_SIZE ? ' (de todas as páginas)' : ''}
                 </button>
               )}
 

@@ -1,7 +1,61 @@
-/* Classificar */
-.classify-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+/* Classificar — grade visual em 1 toque + Capi Inbox Zero */
+.classify-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.classify-card {
+  display: grid; gap: 12px; padding: 15px 16px;
+  background: var(--surface); border: 1px solid var(--card-border);
+  border-radius: var(--r-lg); box-shadow: var(--shadow-sm);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.classify-card.is-picked {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--card-border));
+}
+.classify-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.classify-name { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.classify-name strong { font-size: 0.98rem; font-weight: 650; }
+.classify-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.classify-badges .badge { margin-left: 0; }
+.classify-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.classify-pill {
+  all: unset; box-sizing: border-box; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 32px; padding: 4px 10px 4px 6px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  font-size: 0.78rem; font-weight: 600; color: var(--text-secondary);
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+}
+.classify-pill:active { transform: scale(0.95); }
+.classify-pill:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.classify-pill-ico {
+  display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: color-mix(in srgb, var(--cat-c) 18%, transparent); color: var(--cat-c);
+}
+.classify-pill.is-active {
+  background: color-mix(in srgb, var(--cat-c) 20%, var(--surface));
+  border-color: color-mix(in srgb, var(--cat-c) 55%, transparent);
+  color: var(--text-primary);
+}
+.classify-pill.is-active .classify-pill-ico { background: var(--cat-c); color: #ffffff; }
+.classify-batch { width: 100%; min-height: 46px; justify-content: center; }
+
+/* Celebração Inbox Zero com a Capi */
+.classify-zero {
+  display: flex; align-items: center; gap: 18px; padding: 22px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--good) 12%, var(--surface)) 0%, var(--surface) 100%);
+  border-color: color-mix(in srgb, var(--good) 28%, var(--card-border));
+}
+.classify-zero-copy { display: grid; gap: 4px; }
+.classify-zero-copy h2 { margin: 0; font-size: 1.125rem; font-weight: 700; }
+.classify-zero-eyebrow {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--good);
+}
+@media (max-width: 560px) {
+  .classify-zero { flex-direction: column; text-align: center; }
+  .classify-zero .action-pills { justify-content: center; }
+}
+
+/* Linhas de SalaryReview e TransfersReview (mantêm layout próprio) */
 .classify-row { display: grid; grid-template-columns: 1fr minmax(150px, 220px) auto; gap: 12px; align-items: center; padding: 14px 16px; background: var(--surface); border: 1px solid var(--card-border); border-radius: var(--r-md); box-shadow: var(--shadow-sm); }
-.classify-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .classify-row select { width: 100%; }
 .classify-row .btn-small { margin-left: 0; }
 @media (max-width: 640px) { .classify-row { grid-template-columns: 1fr; } }
@@ -11,6 +65,5 @@
 .classify-row.transfer-row { grid-template-columns: 1fr auto; }
 .transfer-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
 .transfer-payment { display: inline-flex; gap: 6px; align-items: center; }
-
 .transfer-row .btn-small { margin-left: 0; }
 @media (max-width: 640px) { .classify-row.transfer-row { grid-template-columns: 1fr; } .transfer-actions { justify-content: flex-start; } }
