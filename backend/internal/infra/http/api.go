@@ -97,6 +97,7 @@ func (s *Server) mountAPI(password PasswordCheck, reader ports.DashboardReader, 
 	a.registerVendors(rt)
 	a.registerDebts(rt)
 	a.registerCardBills(rt)
+	a.registerTelemetry(rt)
 	if s.composer != nil {
 		a.registerCompose(rt, s.composer)
 	}

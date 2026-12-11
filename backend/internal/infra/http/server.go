@@ -88,7 +88,7 @@ func NewServer(port int, logger *slog.Logger) *Server {
 	})
 
 	s := &Server{mux: mux, logger: logger}
-	s.http = &http.Server{Addr: fmt.Sprintf(":%d", port), Handler: http.HandlerFunc(s.serve)}
+	s.http = &http.Server{Addr: fmt.Sprintf(":%d", port), Handler: perfMiddleware(http.HandlerFunc(s.serve))}
 	return s
 }
 
