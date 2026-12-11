@@ -614,7 +614,7 @@ table.tx td { vertical-align: top; }
 .split-legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
 .split-legend strong { color: var(--text-primary); font-weight: 600; }
 
-.bill-section { margin-top: 32px; }
+.bill-section { margin-top: 32px; scroll-margin-top: 76px; }
 .bill-head { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: 1.125rem; font-weight: 650; letter-spacing: -0.01em; }
 .bill-head .count { font-weight: 500; font-size: 0.8125rem; color: var(--text-muted); background: var(--surface-2); border-radius: 999px; padding: 1px 8px; }
 .bill-head .btn-small { margin-left: 12px; }
@@ -1133,7 +1133,9 @@ table.data tbody tr { content-visibility: auto; contain-intrinsic-size: auto 48p
 :root[data-privacy='1'] .bill-amount,
 :root[data-privacy='1'] .cut-value,
 :root[data-privacy='1'] .cb-total,
+:root[data-privacy='1'] .cb-hero-total,
 :root[data-privacy='1'] .cb-pill strong,
+:root[data-privacy='1'] .inv-hero-value,
 :root[data-privacy='1'] .sheet-total,
 :root[data-privacy='1'] .sheet-amount,
 :root[data-privacy='1'] .capi-pill strong,

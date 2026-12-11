@@ -6,6 +6,7 @@ import { QueryState } from '../../shared/components/QueryState'
 import { StatTile } from '../../shared/components/StatTile'
 import { ApiError } from '../../shared/api/request'
 import { formatBRL, formatPercent } from '../../shared/lib/format'
+import { showToast } from '../../shared/lib/toast'
 import type { Tone } from '../../shared/lib/tone'
 import { PaymentPanel } from './components/PaymentPanel'
 import { PlanForm } from './components/PlanForm'
@@ -39,6 +40,7 @@ export default function Vendors() {
     mutationFn: createVendor,
     onSuccess: () => {
       setAdding(false)
+      showToast('Fornecedor adicionado!', 'ok', 2200)
       return refresh()
     },
   })
@@ -46,6 +48,7 @@ export default function Vendors() {
     mutationFn: savePlan,
     onSuccess: () => {
       setEditingPlan(false)
+      showToast('Plano atualizado!', 'ok', 2200)
       return refresh()
     },
   })
@@ -162,18 +165,32 @@ function VendorCard({ v, linked, onChange }: { v: Vendor; linked: Set<string>; o
     mutationFn: (input: VendorInput) => updateVendor(v.id, input),
     onSuccess: () => {
       setEditing(false)
+      showToast('Fornecedor atualizado', 'ok', 2200)
       return onChange()
     },
   })
-  const remove = useMutation({ mutationFn: () => deleteVendor(v.id), onSuccess: onChange })
+  const remove = useMutation({
+    mutationFn: () => deleteVendor(v.id),
+    onSuccess: () => {
+      showToast('Fornecedor apagado', 'info', 2200)
+      return onChange()
+    },
+  })
   const pay = useMutation({
     mutationFn: (p: Parameters<typeof addPayment>[1]) => addPayment(v.id, p),
     onSuccess: () => {
       setPaying(false)
+      showToast('Pagamento registrado!', 'ok', 2200)
       return onChange()
     },
   })
-  const unpay = useMutation({ mutationFn: (id: string) => deletePayment(v.id, id), onSuccess: onChange })
+  const unpay = useMutation({
+    mutationFn: (id: string) => deletePayment(v.id, id),
+    onSuccess: () => {
+      showToast('Pagamento removido', 'info', 2200)
+      return onChange()
+    },
+  })
 
   if (editing)
     return (

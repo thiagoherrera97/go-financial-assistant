@@ -8,12 +8,19 @@ import { TrendChart } from '../../shared/components/TrendChart'
 import { BUDGET, type ChartRow, type Series } from '../../shared/lib/chart'
 import { formatBRL, formatMonthLong, formatMonthShort, formatPercent } from '../../shared/lib/format'
 import { currentMonth } from '../../shared/lib/months'
+import { showToast } from '../../shared/lib/toast'
 import { costOf, defaultStart, simulate, verdict, type Premises, type Row, type Scenario } from './lib/simulation'
 import { RANGES, useProjectionState } from './lib/useProjectionState'
 import { signTone } from '../../shared/lib/tone'
 import { useProjection } from './api'
 
 const COMPOSITION: Series[] = [...BUDGET, { key: 'scenario', name: 'Simulado', color: 'var(--series-4)' }]
+
+const QUICK_SCENARIOS = [
+  { label: '✈️ Viagem · 10× R$ 600', name: 'Viagem', parcels: 10, payment: 600 },
+  { label: '🛋️ Móvel / reforma · 12× R$ 450', name: 'Móvel ou reforma', parcels: 12, payment: 450 },
+  { label: '🚗 Carro · 48× R$ 1.200', name: 'Parcela do carro', parcels: 48, payment: 1200 },
+]
 
 const toRows = (rows: Row[]): ChartRow[] =>
   rows.map((r) => ({
@@ -108,17 +115,53 @@ export default function Projection() {
                     onSubmit={(s) => {
                       update([...scenarios, s])
                       setAdding(false)
+                      showToast(`Simulação "${s.name}" adicionada`, 'ok', 2200)
                     }}
                   />
                 )}
-                {scenarios.length === 0 && !adding && <p className="state">Nenhum financiamento simulado. Adicione um para ver o efeito nos próximos meses.</p>}
+                {!adding && (
+                  <div className="quick-chips" role="group" aria-label="Simulações rápidas em 1 toque">
+                    {QUICK_SCENARIOS.map((preset) => (
+                      <button
+                        key={preset.name}
+                        type="button"
+                        className="quick-chip"
+                        onClick={() => {
+                          const s: Scenario = {
+                            id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                            name: preset.name,
+                            mode: 'installment',
+                            start: defaultStart(currentMonth()),
+                            parcels: preset.parcels,
+                            payment: preset.payment,
+                            price: 0,
+                            down: 0,
+                            ratePct: 0,
+                            active: true,
+                          }
+                          update([...scenarios, s])
+                          showToast(`Simulando "${preset.name}"`, 'info', 2200)
+                        }}
+                      >
+                        + {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {scenarios.length === 0 && !adding && <p className="state">Nenhum financiamento simulado. Toque num atalho acima ou em &quot;Adicionar&quot; para simular.</p>}
                 <div className="bill-grid">
                   {scenarios.map((s) => (
                     <ScenarioCard
                       key={s.id}
                       s={s}
-                      onToggle={() => update(scenarios.map((x) => (x.id === s.id ? { ...x, active: !x.active } : x)))}
-                      onRemove={() => update(scenarios.filter((x) => x.id !== s.id))}
+                      onToggle={() => {
+                        update(scenarios.map((x) => (x.id === s.id ? { ...x, active: !x.active } : x)))
+                        showToast(s.active ? `"${s.name}" pausada` : `"${s.name}" ativada`, 'info', 1800)
+                      }}
+                      onRemove={() => {
+                        update(scenarios.filter((x) => x.id !== s.id))
+                        showToast(`"${s.name}" removida`, 'info', 1800)
+                      }}
                     />
                   ))}
                 </div>

@@ -10,6 +10,7 @@ import { BUDGET } from '../../shared/lib/chart'
 import { toBudgetRows } from './lib/chart'
 import { CLASS_META, CLASS_ORDER, committedShare, itemsOf, splitOf } from './lib/budget'
 import { formatBRL, formatMonthTitle, formatPercent } from '../../shared/lib/format'
+import { showToast } from '../../shared/lib/toast'
 import { useMonth } from '../../shared/lib/useMonth'
 import { setExpenseRule, useBudget } from './api'
 import { useSummary } from '../../shared/api/totals'
@@ -26,7 +27,12 @@ export default function Budget() {
 
   const rule = useMutation({
     mutationFn: ({ key, cls }: { key: string; cls: 'FIXED' | 'VARIABLE' | 'AUTO' }) => setExpenseRule(key, cls),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['budget'] }),
+    onSuccess: (_data, { cls }) => {
+      const msg = cls === 'FIXED' ? 'Marcada como conta fixa' : cls === 'VARIABLE' ? 'Marcada como variável' : 'Classificação automática restaurada'
+      showToast(msg, 'ok', 2200)
+      return queryClient.invalidateQueries({ queryKey: ['budget'] })
+    },
+    onError: () => showToast('Não foi possível salvar a correção', 'bad', 3000),
   })
 
   return (
@@ -74,6 +80,18 @@ export default function Budget() {
 
               <TrendChart title="Fixas, parceladas e variáveis por mês" series={BUDGET} variant="stack" rows={toBudgetRows(b.series)} stale={stale} />
 
+              <div className="quick-chips section-gap" role="navigation" aria-label="Pular para seção">
+                {CLASS_ORDER.map((cls) => {
+                  const count = itemsOf(b.items, cls).length
+                  if (count === 0) return null
+                  return (
+                    <a key={cls} href={`#budget-${cls.toLowerCase()}`} className="quick-chip">
+                      {CLASS_META[cls].label} ({count})
+                    </a>
+                  )
+                })}
+              </div>
+
               {rule.isError && (
                 <p className="state error" role="alert">
                   Não foi possível salvar a correção. Tente de novo.
@@ -112,7 +130,7 @@ export default function Budget() {
 function BillSection({ cls, total, children }: { cls: ExpenseClass; total: number; children: React.ReactNode }) {
   const { label, color, Icon } = CLASS_META[cls]
   return (
-    <section className="bill-section" aria-label={label}>
+    <section id={`budget-${cls.toLowerCase()}`} className="bill-section" aria-label={label}>
       <h2 className="bill-head" style={{ color: 'var(--text-primary)' }}>
         <Icon size={18} style={{ color }} aria-hidden="true" /> {label} <span className="count">{total}</span>
       </h2>

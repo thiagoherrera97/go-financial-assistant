@@ -409,7 +409,12 @@ export function Layout({ children }: { children: ReactNode }) {
               className="bottom-nav-link"
               onTouchStart={() => prefetchRoute(to)}
               onMouseEnter={() => prefetchRoute(to)}
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                setOpen(false)
+                if (to === '/' ? pathname === '/' : pathname.startsWith(to)) {
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                }
+              }}
             >
               <Icon size={20} aria-hidden="true" />
               <span>{label}</span>

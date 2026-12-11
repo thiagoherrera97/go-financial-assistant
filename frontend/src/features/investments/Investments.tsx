@@ -1,4 +1,6 @@
-import { useSearchParams } from 'react-router'
+import './styles.css'
+import { ArrowLeftRight, Landmark, TrendingUp } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router'
 import { MonthFilter } from '../../shared/components/MonthFilter'
 import { QueryState } from '../../shared/components/QueryState'
 import { RankedBars } from '../../shared/components/RankedBars'
@@ -6,7 +8,7 @@ import { StatTile } from '../../shared/components/StatTile'
 import { TrendChart } from '../../shared/components/TrendChart'
 import { knownMonths } from '../../shared/lib/chart'
 import { APPLIED_REDEEMED, CUMULATIVE, PORTFOLIO, toInvestmentRows, toPortfolioRows } from './lib/chart'
-import { formatBRL, formatMonthLong, formatMonthTitle } from '../../shared/lib/format'
+import { formatBRL, formatMonthLong, formatMonthTitle, formatPercent } from '../../shared/lib/format'
 import { summarizeInvestments } from './lib/investments'
 import { groupPositions } from './lib/portfolio'
 import { shiftMonth } from '../../shared/lib/months'
@@ -14,12 +16,14 @@ import { useMonth } from '../../shared/lib/useMonth'
 import { useInvestments, usePortfolio, usePortfolioHistory } from './api'
 
 const RANGES = [6, 12, 24]
+const ALLOC_COLORS = ['#34d399', '#60a5fa', '#a78bfa', '#fbbf24', '#f472b6', '#94a3b8']
 
 export default function Investments() {
   const { month, setMonth, now } = useMonth()
   const [params, setParams] = useSearchParams()
   const requested = Number(params.get('meses'))
-  const months = RANGES.includes(requested) ? requested : 12
+  const defaultMonths = typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches ? 6 : 12
+  const months = RANGES.includes(requested) ? requested : defaultMonths
   const from = shiftMonth(month, -(months - 1))
   const query = useInvestments(from, month)
   const portfolio = usePortfolio()
@@ -60,9 +64,52 @@ export default function Investments() {
             </p>
           ) : (
             <>
-              <div className="tiles">
-                <StatTile label="Saldo atual" to="/" value={formatBRL(p.total)} note={`${groups.length} produto(s), líquido de impostos`} />
-              </div>
+              <section className="inv-hero" aria-label="Resumo do patrimônio investido">
+                <div className="inv-hero-top">
+                  <span className="inv-hero-eyebrow">Saldo líquido investido</span>
+                  <span className="inv-hero-pill">
+                    <TrendingUp size={13} aria-hidden="true" /> {groups.length} {groups.length === 1 ? 'produto' : 'produtos'}
+                  </span>
+                </div>
+                <p className="inv-hero-value">{formatBRL(p.total)}</p>
+                <p className="inv-hero-sub">Valores líquidos de impostos informados pelas instituições conectadas.</p>
+
+                {p.total > 0 && p.byType.length > 0 && (
+                  <>
+                    <div className="inv-alloc-bar" role="presentation">
+                      {p.byType.map((t, i) => (
+                        <span
+                          key={t.key}
+                          style={{
+                            width: `${Math.max((t.total / p.total) * 100, 2)}%`,
+                            background: ALLOC_COLORS[i % ALLOC_COLORS.length],
+                          }}
+                          title={`${t.label}: ${formatBRL(t.total)} (${formatPercent(t.total / p.total)})`}
+                        />
+                      ))}
+                    </div>
+                    <ul className="inv-alloc-legend">
+                      {p.byType.map((t, i) => (
+                        <li key={t.key}>
+                          <i style={{ background: ALLOC_COLORS[i % ALLOC_COLORS.length] }} aria-hidden="true" />
+                          <span>{t.label}</span>
+                          <small>{formatPercent(t.total / p.total)}</small>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+
+                <div className="inv-hero-actions">
+                  <Link to={`/transacoes?mes=${month}&categoria=INVESTMENT&vista=lista`} className="inv-hero-cta">
+                    <ArrowLeftRight size={14} aria-hidden="true" /> Ver aportes no extrato →
+                  </Link>
+                  <Link to="/" className="inv-hero-cta is-ghost">
+                    <Landmark size={14} aria-hidden="true" /> Voltar ao Painel
+                  </Link>
+                </div>
+              </section>
+
               <div className="grid-2 section-gap">
                 <section className="card" aria-labelledby="h-type">
                   <h2 className="chart-title" id="h-type">
@@ -87,6 +134,7 @@ export default function Investments() {
                           <tr key={g.key}>
                             <td className="left">
                               {g.name}
+                              {p.total > 0 && <span className="inv-share-badge">{formatPercent(g.balance / p.total)}</span>}
                               <span className="tx-meta always">
                                 {[g.typeLabel, g.subtype, g.count > 1 ? `${g.count} aplicações` : ''].filter(Boolean).join(' · ')}
                               </span>
