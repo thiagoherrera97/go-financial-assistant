@@ -5,11 +5,17 @@
 .split-bar > .split-superfluous, .split-superfluous { background: var(--bad); }
 .split-bar > .split-unknown, .split-unknown { background: var(--text-muted); opacity: 0.55; }
 .split-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; color: var(--text-secondary); }
-.split-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.split-legend li { display: inline-flex; align-items: center; }
+.split-legend-link {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; margin: -4px -8px;
+  border-radius: var(--r-sm); color: inherit; text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+.split-legend-link:hover { background: var(--surface-2); }
 .split-legend strong { color: var(--text-primary); font-weight: 600; }
 @media (max-width: 520px) {
   .split-legend { flex-direction: column; gap: 8px; }
-  .split-legend li { width: 100%; }
+  .split-legend li, .split-legend-link { width: 100%; }
   .split-legend strong { margin-left: auto; }
 }
 .split-dot { width: 10px; height: 10px; border-radius: 50%; }

@@ -1,6 +1,6 @@
 import './styles.css'
-import { CircleCheck, CircleAlert, Clock } from 'lucide-react'
-import { useSearchParams } from 'react-router'
+import { ArrowLeftRight, ChartPie, ChevronRight, CircleAlert, CircleCheck, Clock } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router'
 import { CategoryChip } from '../../shared/components/CategoryChip'
 import { QueryState } from '../../shared/components/QueryState'
 import { StatTile } from '../../shared/components/StatTile'
@@ -98,6 +98,7 @@ function BillSummary({ bill, card, first }: { bill: CardBill; card: CardWithBill
         <StatTile
           label="Lançamentos no app"
           value={formatBRL(bill.known)}
+          to={`/transacoes?conta=${card.id}&vista=lista`}
           note={bill.forecast !== 0 ? `${bill.count} lançamentos · ${formatBRL(bill.forecast)} previstos` : `${bill.count} lançamentos`}
         />
         {closed ? (
@@ -117,6 +118,14 @@ function BillSummary({ bill, card, first }: { bill: CardBill; card: CardWithBill
           <strong>{check.title}</strong> {check.detail}
         </span>
       </p>
+      <div className="cb-actions">
+        <Link to={`/transacoes?conta=${card.id}&vista=lista`} className="action-pill is-accent">
+          <ArrowLeftRight size={14} aria-hidden="true" /> Ver transações deste cartão →
+        </Link>
+        <Link to="/gastos" className="action-pill">
+          <ChartPie size={14} aria-hidden="true" /> Gastos por categoria
+        </Link>
+      </div>
     </>
   )
 }
@@ -137,21 +146,40 @@ function BillLines({ cardId, bill }: { cardId: string; bill: CardBill }) {
               {items.map((l) => {
                 const tag = ORIGIN_LABEL[l.origin]
                 const parcel = installmentOf(l.description)
-                return (
-                  <li key={l.id} className={`cb-row is-${l.origin.toLowerCase()}`}>
+                const label = cleanLabel(l.description)
+                const href =
+                  l.origin !== 'GAP' && label
+                    ? `/transacoes?mes=todos&conta=${cardId}&q=${encodeURIComponent(label)}&vista=lista`
+                    : null
+                const rowContent = (
+                  <>
                     <CategoryChip category={l.category} size={16} />
                     <span className="cb-name">
-                      <strong>{l.note || cleanLabel(l.description) || '—'}</strong>
+                      <strong>{l.note || label || '—'}</strong>
                       <span className="bill-meta">
                         {l.origin !== 'GAP' && shortDay(l.purchaseDate ?? l.date)}
                         {parcel && ` · parcela ${parcel}`}
                         {l.origin !== 'GAP' && ` · ${l.categoryLabel}`}
                         {l.pending && ' · pendente'}
-                        {l.note && ` · no extrato: ${cleanLabel(l.description) || '—'}`}
+                        {l.note && ` · no extrato: ${label || '—'}`}
                       </span>
                     </span>
                     {tag && <span className="cb-tag">{tag}</span>}
-                    <span className={`bill-amount ${l.amount < 0 ? 'is-refund' : ''}`}>{formatBRL(l.amount)}</span>
+                    <span className={`bill-amount ${l.amount < 0 ? 'is-refund' : ''}`}>
+                      {formatBRL(l.amount)}
+                      {href && <ChevronRight size={14} className="cb-chevron" aria-hidden="true" />}
+                    </span>
+                  </>
+                )
+                return (
+                  <li key={l.id} className={`cb-row is-${l.origin.toLowerCase()} ${href ? 'is-clickable' : ''}`}>
+                    {href ? (
+                      <Link to={href} className="cb-row-link">
+                        {rowContent}
+                      </Link>
+                    ) : (
+                      rowContent
+                    )}
                   </li>
                 )
               })}

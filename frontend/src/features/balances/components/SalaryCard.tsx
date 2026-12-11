@@ -1,4 +1,5 @@
 import { CircleCheck, Clock, Sparkles } from 'lucide-react'
+import { Link } from 'react-router'
 import { formatMonthLong } from '../../../shared/lib/format'
 import { salaryBonus, salaryPartText } from '../lib/salary'
 import { shortDay } from '../../../shared/lib/format'
@@ -62,6 +63,16 @@ export function SalaryCard({ salary, hidden }: { salary: Salary; hidden: boolean
           Extras no mês: <strong><StaticMoney value={salary.extrasTotal} hidden={hidden} /></strong>
         </p>
       )}
+      <div className="action-pills">
+        <Link to={`/transacoes?mes=${salary.month}&tipo=INCOME&vista=lista`} className="action-pill">
+          Ver entradas →
+        </Link>
+        {salary.extras.some((e) => !e.kindLabel) && (
+          <Link to="/classificar" className="action-pill is-accent">
+            Conferir extras →
+          </Link>
+        )}
+      </div>
     </section>
   )
 }

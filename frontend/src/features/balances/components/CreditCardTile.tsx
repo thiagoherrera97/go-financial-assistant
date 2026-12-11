@@ -49,9 +49,14 @@ export function CreditCardTile({ card, color, hidden }: { card: BalanceCard; col
             {nextBill}
           </p>
         )}
-        <Link className="bal-card-link" to={`/faturas?cartao=${card.id}`}>
-          Conferir fatura →
-        </Link>
+        <div className="bal-card-actions">
+          <Link className="bal-card-link" to={`/faturas?cartao=${card.id}`}>
+            Ver fatura →
+          </Link>
+          <Link className="bal-card-link is-ghost" to={`/transacoes?conta=${card.id}&vista=lista`}>
+            Transações
+          </Link>
+        </div>
       </div>
       {hasLimit ? (
         <div>

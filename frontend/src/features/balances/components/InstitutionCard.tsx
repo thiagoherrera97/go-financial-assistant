@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { Link } from 'react-router'
 import { inkOn, safeHex } from '../lib/balances'
 import { BankMark } from './BankMark'
 import { CreditCardTile } from './CreditCardTile'
@@ -23,13 +24,20 @@ export function InstitutionCard({ institution: i, hidden, now }: { institution: 
 
       {i.accounts.map((a) => (
         <div key={a.id}>
-          <p className="bal-acc-label">
-            {a.name}
-            {a.last4 && ` · final ${a.last4}`}
-          </p>
-          <p className="bal-balance">
-            <Money value={a.balance + a.reservedTotal} hidden={hidden} />
-          </p>
+          <div className="bal-acc-row">
+            <div>
+              <p className="bal-acc-label">
+                {a.name}
+                {a.last4 && ` · final ${a.last4}`}
+              </p>
+              <p className="bal-balance">
+                <Money value={a.balance + a.reservedTotal} hidden={hidden} />
+              </p>
+            </div>
+            <Link to={`/transacoes?conta=${a.id}&vista=lista`} className="action-pill">
+              Extrato →
+            </Link>
+          </div>
           {a.overdraft > 0 && (
             <p className="tile-note bal-overdraft">
               <StaticMoney value={a.overdraft} hidden={hidden} /> do limite cobrindo a dívida “{a.overdraftDebt}” (veja em Dívidas)

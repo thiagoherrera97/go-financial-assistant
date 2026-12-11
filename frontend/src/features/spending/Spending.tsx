@@ -30,14 +30,30 @@ export default function Spending() {
   )
 }
 
+const FILTER_PARAM: Record<BreakdownBy, string> = {
+  category: 'categoria',
+  payment_method: 'forma',
+  account: 'conta',
+}
+
 function Section({ month, by, title }: { month: string; by: BreakdownBy; title: string }) {
   const query = useBreakdown(month, by)
+  const param = FILTER_PARAM[by]
   return (
     <section className="card" aria-labelledby={`h-${by}`}>
       <h2 className="chart-title" id={`h-${by}`}>
         {title}
       </h2>
-      <QueryState query={query}>{(items) => <RankedBars items={items} stale={query.isPlaceholderData} categories={by === 'category'} />}</QueryState>
+      <QueryState query={query}>
+        {(items) => (
+          <RankedBars
+            items={items}
+            stale={query.isPlaceholderData}
+            categories={by === 'category'}
+            linkFor={(item) => `/transacoes?mes=${month}&tipo=EXPENSE&${param}=${encodeURIComponent(item.key)}&vista=lista`}
+          />
+        )}
+      </QueryState>
     </section>
   )
 }

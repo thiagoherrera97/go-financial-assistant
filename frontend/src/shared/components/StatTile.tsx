@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { deltaPercent, formatMonthShort, formatPercent } from '../lib/format'
 import type { SignTone } from '../lib/tone'
@@ -17,7 +18,10 @@ interface Props {
 export function StatTile({ label, value, note, to, compare, tone }: Props) {
   const body = (
     <>
-      <p className="tile-label">{label}</p>
+      <p className="tile-label">
+        <span>{label}</span>
+        {to && <ChevronRight size={14} className="tile-chevron" aria-hidden="true" />}
+      </p>
       <p className={tone ? `tile-value is-${tone}` : 'tile-value'}>{value}</p>
       {note && <p className="tile-note">{note}</p>}
       {compare && <Delta {...compare} />}

@@ -1,6 +1,7 @@
 import './styles.css'
 import type { ReactNode } from 'react'
 import { CreditCard } from 'lucide-react'
+import { Link } from 'react-router'
 import { MonthFilter } from '../../shared/components/MonthFilter'
 import { QueryState } from '../../shared/components/QueryState'
 import { StatTile } from '../../shared/components/StatTile'
@@ -118,10 +119,17 @@ export default function MonthSheetPage() {
         {(s) => (
           <div className={sheet.isPlaceholderData ? 'is-stale' : undefined}>
             <div className="tiles">
-              <StatTile label="Entradas" tone="good" value={formatBRL(s.incomeTotal + s.pendingTotal)} note={s.pendingTotal > 0 ? `${formatBRL(s.pendingTotal)} ainda a receber` : undefined} />
+              <StatTile
+                label="Entradas"
+                tone="good"
+                to={`/transacoes?mes=${month}&tipo=INCOME`}
+                value={formatBRL(s.incomeTotal + s.pendingTotal)}
+                note={s.pendingTotal > 0 ? `${formatBRL(s.pendingTotal)} ainda a receber` : undefined}
+              />
               <StatTile
                 label="Despesas"
                 tone="bad"
+                to={`/transacoes?mes=${month}&tipo=EXPENSE`}
                 value={formatBRL(s.expensesTotal + s.toPayTotal)}
                 note={s.toPayTotal > 0 ? `${formatBRL(s.toPayTotal)} ainda a pagar · ${formatBRL(s.cardsTotal)} no cartão` : `${formatBRL(s.cardsTotal)} no cartão`}
               />
@@ -137,6 +145,7 @@ export default function MonthSheetPage() {
                   <StatTile
                     label={leftoverLabel(left.value)}
                     tone={signTone(left.value)}
+                    to="/projecao"
                     value={formatBRL(Math.abs(left.value))}
                     note={note}
                   />
@@ -149,6 +158,11 @@ export default function MonthSheetPage() {
                 <Block title="Entradas" tone="good" total={s.incomeTotal + s.pendingTotal}>
                   <Rows items={s.income} empty="Nenhuma entrada no ciclo." />
                   {s.pending.length > 0 && <PendingRows title="A receber" items={s.pending} />}
+                  <div className="action-pills">
+                    <Link to={`/transacoes?mes=${month}&tipo=INCOME&vista=lista`} className="action-pill">
+                      Ver entradas →
+                    </Link>
+                  </div>
                 </Block>
                 {s.invested !== 0 && (
                   <p className="sheet-aside">
@@ -161,6 +175,11 @@ export default function MonthSheetPage() {
                 <Block title="Despesas fixas" tone="bad" total={s.fixedTotal + s.toPayTotal}>
                   {(s.fixed.length > 0 || s.toPay.length === 0) && <Rows items={s.fixed} empty="Nenhuma conta fixa fora do cartão." />}
                   {s.toPay.length > 0 && <PendingRows title="A pagar" items={s.toPay} />}
+                  <div className="action-pills">
+                    <Link to={`/orcamento?mes=${month}`} className="action-pill">
+                      Ver orçamento →
+                    </Link>
+                  </div>
                 </Block>
                 {s.cards.map((c) => (
                   <Block key={c.name} title={`Fatura ${c.name}`} tone="bad" total={c.total}>
@@ -180,10 +199,26 @@ export default function MonthSheetPage() {
                         <CreditCard size={13} aria-hidden="true" /> Estornos já descontados: {formatBRL(c.refunds)}
                       </p>
                     )}
+                    <div className="action-pills">
+                      <Link to="/faturas" className="action-pill is-accent">
+                        Abrir faturas →
+                      </Link>
+                      <Link to={`/transacoes?mes=${month}&forma=CREDIT_CARD&vista=lista`} className="action-pill">
+                        Transações no cartão
+                      </Link>
+                    </div>
                   </Block>
                 ))}
                 <Block title="Outras despesas" tone="bad" total={s.otherTotal}>
                   <Rows items={s.other} empty="Nada além das fixas e do cartão." />
+                  <div className="action-pills">
+                    <Link to={`/transacoes?mes=${month}&tipo=EXPENSE&vista=lista`} className="action-pill">
+                      Ver despesas →
+                    </Link>
+                    <Link to={`/gastos?mes=${month}`} className="action-pill">
+                      Analisar gastos
+                    </Link>
+                  </div>
                 </Block>
               </div>
             </div>

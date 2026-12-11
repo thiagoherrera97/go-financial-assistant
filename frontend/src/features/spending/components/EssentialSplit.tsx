@@ -12,18 +12,18 @@ const TOP = 8
 /** Quanto do mês foi essencial, supérfluo ou ainda está a revisar, e o supérfluo que mais pesa: por onde cortar. */
 export function EssentialSplit({ month }: { month: string }) {
   const query = useSubcategorySpend(month)
-  return <QueryState query={query}>{(data) => <Body data={data} stale={query.isPlaceholderData} />}</QueryState>
+  return <QueryState query={query}>{(data) => <Body data={data} month={month} stale={query.isPlaceholderData} />}</QueryState>
 }
 
-function Body({ data, stale }: { data: SubcategorySpend; stale: boolean }) {
+function Body({ data, month, stale }: { data: SubcategorySpend; month: string; stale: boolean }) {
   const s = split(data)
   const cuts = superfluousRanking(data)
   const review = toReview(data)
   if (s.total <= 0) return <p className="state">Sem despesas neste mês.</p>
   const parts = [
-    { key: 'essential', label: 'Essencial', value: data.essential, share: s.essential },
-    { key: 'superfluous', label: 'Supérfluo', value: data.superfluous, share: s.superfluous },
-    { key: 'unknown', label: 'A revisar', value: data.unknown, share: s.unknown },
+    { key: 'essential', filter: 'true', label: 'Essencial', value: data.essential, share: s.essential },
+    { key: 'superfluous', filter: 'false', label: 'Supérfluo', value: data.superfluous, share: s.superfluous },
+    { key: 'unknown', filter: 'unknown', label: 'A revisar', value: data.unknown, share: s.unknown },
   ]
   return (
     <div className={`chart-body ${stale ? 'is-stale' : ''}`}>
@@ -37,8 +37,10 @@ function Body({ data, stale }: { data: SubcategorySpend; stale: boolean }) {
         <ul className="split-legend">
           {parts.map((p) => (
             <li key={p.key}>
-              <span className={`split-dot split-${p.key}`} aria-hidden="true" />
-              {p.label} <strong>{formatBRL(p.value)}</strong> <span className="bar-share">{formatPercent(p.share)}</span>
+              <Link to={`/transacoes?mes=${month}&tipo=EXPENSE&essencial=${p.filter}&vista=lista`} className="split-legend-link">
+                <span className={`split-dot split-${p.key}`} aria-hidden="true" />
+                {p.label} <strong>{formatBRL(p.value)}</strong> <span className="bar-share">{formatPercent(p.share)}</span>
+              </Link>
             </li>
           ))}
         </ul>

@@ -57,13 +57,19 @@ export default function Budget() {
               </section>
 
               <div className="tiles section-gap">
-                <StatTile label="Despesas do mês" value={formatBRL(split.total)} />
+                <StatTile label="Despesas do mês" to={`/transacoes?mes=${month}&tipo=EXPENSE`} value={formatBRL(split.total)} />
                 <StatTile
                   label="Comprometido (fixas + parcelas)"
+                  to="/projecao"
                   value={formatBRL(split.fixed + split.installment)}
                   note={committed === null ? 'Sem receita no mês para comparar' : `${formatPercent(committed)} da receita do mês`}
                 />
-                <StatTile label="Variáveis" value={formatBRL(split.variable)} note="O que dá para ajustar de um mês para o outro" />
+                <StatTile
+                  label="Variáveis"
+                  to={`/gastos?mes=${month}`}
+                  value={formatBRL(split.variable)}
+                  note="O que dá para ajustar de um mês para o outro"
+                />
               </div>
 
               <TrendChart title="Fixas, parceladas e variáveis por mês" series={BUDGET} variant="stack" rows={toBudgetRows(b.series)} stale={stale} />

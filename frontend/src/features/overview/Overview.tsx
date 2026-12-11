@@ -83,6 +83,7 @@ function Tiles({ data, stale, partial, expected, toPay }: { data: NonNullable<Re
       <StatTile
         label="Receitas"
         tone="good"
+        to={`/transacoes?mes=${c.month}&tipo=INCOME`}
         value={formatBRL(c.income + expected)}
         note={expected > 0 ? `${formatBRL(expected)} ainda a receber` : undefined}
         compare={partial ? undefined : { current: c.income, previous: p.income, previousMonth: p.month, upIsGood: true }}
@@ -90,6 +91,7 @@ function Tiles({ data, stale, partial, expected, toPay }: { data: NonNullable<Re
       <StatTile
         label="Despesas"
         tone="bad"
+        to={`/transacoes?mes=${c.month}&tipo=EXPENSE`}
         value={formatBRL(c.expense + toPay)}
         note={toPay > 0 ? `${formatBRL(toPay)} ainda a pagar` : undefined}
         compare={partial ? undefined : { current: c.expense, previous: p.expense, previousMonth: p.month, upIsGood: false }}
@@ -97,6 +99,7 @@ function Tiles({ data, stale, partial, expected, toPay }: { data: NonNullable<Re
       <StatTile
         label="Saldo do mês"
         tone={signTone(balance)}
+        to={`/mes?mes=${c.month}`}
         value={formatBRL(balance)}
         note={expected > 0 || toPay > 0 ? `Com o que já caiu: ${formatBRL(c.income - c.expense)}` : undefined}
         compare={partial ? undefined : { current: balance, previous: p.income - p.expense, previousMonth: p.month, upIsGood: true }}
@@ -116,6 +119,7 @@ function Tiles({ data, stale, partial, expected, toPay }: { data: NonNullable<Re
       />
       <StatTile
         label="Investido no mês"
+        to="/investimentos"
         value={formatBRL(invested)}
         note={`Aplicado ${formatBRL(c.applied)} · Resgatado ${formatBRL(c.redeemed)}`}
       />
