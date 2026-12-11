@@ -1,5 +1,5 @@
 import { formatBRL } from '../../../shared/lib/format'
-import type { BillOrigin, BillState, CardBill } from '../api'
+import type { BillOrigin, BillState, CardBill, CardWithBills } from '../api'
 
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
@@ -37,6 +37,21 @@ export function pickBill(bills: CardBill[], wanted: string | null): number {
   if (open >= 0) return open
   for (let i = bills.length - 1; i >= 0; i--) if (bills[i].state === 'CLOSED') return i
   return bills.length - 1
+}
+
+/**
+ * Cartão padrão ao abrir Faturas sem parâmetro na URL: prioriza quem tem fatura em aberto (desempatando pelo maior saldo
+ * devedor / total aberto), depois o maior saldo devedor no banco, e por fim o primeiro da lista.
+ */
+export function pickDefaultCard(cards: CardWithBills[]): CardWithBills | undefined {
+  if (cards.length <= 1) return cards[0]
+  return [...cards].sort((a, b) => {
+    const aOpen = a.bills.find((x) => x.state === 'OPEN')
+    const bOpen = b.bills.find((x) => x.state === 'OPEN')
+    if (Boolean(aOpen) !== Boolean(bOpen)) return aOpen ? -1 : 1
+    if (b.bankBalance !== a.bankBalance) return b.bankBalance - a.bankBalance
+    return (bOpen?.total ?? 0) - (aOpen?.total ?? 0)
+  })[0]
 }
 
 export type Check = { tone: 'good' | 'bad' | 'neutral'; title: string; detail: string }

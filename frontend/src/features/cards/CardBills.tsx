@@ -7,7 +7,7 @@ import { StatTile } from '../../shared/components/StatTile'
 import { cleanLabel, installmentOf } from '../../shared/lib/labels'
 import { formatBRL, shortDay } from '../../shared/lib/format'
 import { useBillLines, useCardBills, type CardBill, type CardWithBills } from './api'
-import { billCheck, billMonth, dayMonth, ORIGIN_LABEL, pickBill, STATE_LABEL } from './lib/bills'
+import { billCheck, billMonth, dayMonth, ORIGIN_LABEL, pickBill, pickDefaultCard, STATE_LABEL } from './lib/bills'
 
 /** A fatura de cada cartão, só ela: as compras que entram, o total e a conferência com o que o banco cobrou. */
 export default function CardBills() {
@@ -32,7 +32,7 @@ export default function CardBills() {
       <QueryState query={cards}>
         {({ cards: list }) => {
           if (list.length === 0) return <p className="state">Nenhum cartão de crédito conectado.</p>
-          const card = list.find((c) => c.id === params.get('cartao')) ?? list[0]
+          const card = list.find((c) => c.id === params.get('cartao')) ?? pickDefaultCard(list) ?? list[0]
           return (
             <>
               {list.length > 1 && (

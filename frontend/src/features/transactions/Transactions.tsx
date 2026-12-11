@@ -8,7 +8,7 @@ import { TransactionTable } from './components/TransactionTable'
 import { categoryVisual } from '../../shared/lib/categoryVisual'
 import { formatBRL, formatMonthTitle } from '../../shared/lib/format'
 import { CATEGORIES, KINDS, PAYMENT_METHODS } from '../../shared/lib/labels'
-import { FORECAST_MONTHS_AHEAD, shiftMonth } from '../../shared/lib/months'
+import { FORECAST_MONTHS_AHEAD, monthChoices, shiftMonth } from '../../shared/lib/months'
 import { formatDayLabel, incomeSources, INCOME_GROUP, investSummary, showsExpectedExpenses, showsExpectedIncome, withGroupFilter } from './lib/transactions'
 import { useTransactionFilters } from './lib/useTransactionFilters'
 import { useTransactionGroups, useTransactions } from './api'
@@ -67,21 +67,29 @@ export default function Transactions() {
       {/* Para lançar o que o banco ainda não mandou, o botão fixo "Lançar" do canto já está em toda tela. */}
       <h1 className="page-title">Transações{month ? ` de ${formatMonthTitle(month)}` : ''}</h1>
 
-      <div className="filters">
+      <div className="filters month-nav">
         <button type="button" className="btn" aria-label="Ciclo anterior" disabled={!month} onClick={() => month && update({ mes: shiftMonth(month, -1) })}>
           ←
         </button>
-        <input
-          type="month"
+        <select
+          className="month-select"
           aria-label="Mês"
           value={month ?? ''}
-          max={maxMonth}
           disabled={!month}
           onChange={(e) => e.target.value && update({ mes: e.target.value })}
-        />
+        >
+          {!month && <option value="">Todos os meses</option>}
+          {monthChoices(maxMonth, month).map((m) => (
+            <option key={m} value={m}>
+              {formatMonthTitle(m)}
+            </option>
+          ))}
+        </select>
         <button type="button" className="btn" aria-label="Próximo ciclo" disabled={!month || month >= maxMonth} onClick={() => month && update({ mes: shiftMonth(month, 1) })}>
           →
         </button>
+      </div>
+      <div className="filters">
         <label className="check">
           <input type="checkbox" checked={!month} onChange={(e) => update({ mes: e.target.checked ? 'todos' : now })} />
           Todos os meses

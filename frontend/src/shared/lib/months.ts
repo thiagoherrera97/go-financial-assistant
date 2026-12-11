@@ -28,3 +28,14 @@ export function shiftMonth(month: string, delta: number): string {
 
 /** Até quantos meses à frente há parcelas de cartão previstas (backend: domain.CardForecastMonthsAhead). */
 export const FORECAST_MONTHS_AHEAD = 3
+
+/** Lista de meses (mais recente primeiro) entre `max` e `past` meses antes, sempre incluindo `selected` se fora da janela. */
+export function monthChoices(max: string, selected?: string | null, past = 36): string[] {
+  const list: string[] = []
+  for (let i = 0; i <= past; i++) list.push(shiftMonth(max, -i))
+  if (selected && isMonth(selected) && !list.includes(selected)) {
+    list.push(selected)
+    list.sort((a, b) => (a < b ? 1 : a > b ? -1 : 0))
+  }
+  return list
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { currentMonth, isMonth, setCurrentCycle, shiftMonth } from './months'
+import { currentMonth, isMonth, monthChoices, setCurrentCycle, shiftMonth } from './months'
 
 describe('months', () => {
   it('valida o formato AAAA-MM', () => {
@@ -20,6 +20,11 @@ describe('months', () => {
     expect(shiftMonth('2026-09', -11)).toBe('2025-10')
     expect(shiftMonth('2026-09', 0)).toBe('2026-09')
     expect(shiftMonth('2026-03', -15)).toBe('2024-12')
+  })
+
+  it('gera lista de meses em ordem decrescente incluindo mês antigo selecionado', () => {
+    const list = monthChoices('2026-11', '2022-01', 3)
+    expect(list).toEqual(['2026-11', '2026-10', '2026-09', '2026-08', '2022-01'])
   })
 })
 

@@ -35,7 +35,7 @@ export default function Projection() {
         cenários ficam salvos só neste navegador.
       </p>
 
-      <div className="filters" role="group" aria-label="Período">
+      <div className="filters section-gap" role="group" aria-label="Período">
         {RANGES.map((n) => (
           <button
             key={n}
