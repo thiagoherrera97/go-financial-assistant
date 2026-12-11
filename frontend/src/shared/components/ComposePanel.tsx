@@ -6,6 +6,7 @@ import { ApiError } from '../api/request'
 import { composeAudio, composeText, type ComposeResult } from '../api/compose'
 import { chatText } from '../lib/chatText'
 import { useCompose } from '../lib/composeContext'
+import { showToast } from '../lib/toast'
 import { toWav16k } from '../lib/wav'
 
 interface Line {
@@ -14,6 +15,15 @@ interface Line {
 }
 
 const EXAMPLES = ['gastei 32,90 no mercado', 'nota 393 dia 1/11: jantar pizza', 'tênis 600 em 3x no cartão']
+
+const QUICK_STARTS = [
+  { label: '🍽️ Almoço', prefix: 'gastei  no almoço', cursorAt: 7 },
+  { label: '🛒 Mercado', prefix: 'gastei  no mercado', cursorAt: 7 },
+  { label: '☕ Café', prefix: 'gastei  no café', cursorAt: 7 },
+  { label: '🚗 Uber', prefix: 'gastei  de uber', cursorAt: 7 },
+  { label: '💳 Parcelado', prefix: ' em 3x no cartão', cursorAt: 0 },
+  { label: '📝 Nota', prefix: 'nota ', cursorAt: 5 },
+]
 
 // Acima disso o envio fica pesado e o Gemini demora; o backend aceita até 15 MB (uns 7 minutos de WAV).
 const MAX_RECORD_SECONDS = 180
@@ -93,6 +103,7 @@ export function ComposePanel() {
       setLines((l) => [...l, ...replies.map((r) => ({ from: 'bot' as const, text: r }))])
       // Um lançamento ou nota muda Transações, o Ciclo e os totais: tudo é buscado de novo.
       void queryClient.invalidateQueries()
+      showToast('Capi respondeu e atualizou seus dados', 'ok', 2200)
     } catch (e) {
       setLines((l) => [...l, { from: 'bot', text: '⚠️ ' + errorText(e) }])
     } finally {
@@ -142,6 +153,16 @@ export function ComposePanel() {
 
   if (!open) return null
 
+  function applyQuickStart(prefix: string, cursorAt: number) {
+    setText(prefix)
+    requestAnimationFrame(() => {
+      const el = input.current
+      if (!el) return
+      el.focus()
+      el.setSelectionRange(cursorAt, cursorAt)
+    })
+  }
+
   const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
   return (
@@ -156,8 +177,11 @@ export function ComposePanel() {
       >
         <header className="compose-head">
           <h2 id="compose-title">
-            <Capi mood="happy" size={34} />
-            Lançar
+            <Capi mood={busy ? 'neutral' : 'happy'} size={36} />
+            <span>
+              Lançar com a Capi
+              <small className="compose-sub">Texto ou voz · sincroniza na hora</small>
+            </span>
           </h2>
           <button type="button" className="icon-btn" aria-label="Fechar" disabled={recording} onClick={() => setOpen(false)}>
             <X size={20} aria-hidden="true" />
@@ -182,10 +206,35 @@ export function ComposePanel() {
               {chatText(l.text)}
             </li>
           ))}
-          {busy && <li className="compose-line compose-bot compose-busy">Pensando…</li>}
+          {busy && (
+            <li className="compose-line compose-bot compose-busy" aria-label="Capi pensando">
+              <span className="compose-typing" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+              <span>Capi anotando…</span>
+            </li>
+          )}
         </ol>
 
         {micError && <p className="compose-error error">{micError}</p>}
+
+        {!recording && (
+          <div className="compose-quick" aria-label="Modelos rápidos">
+            {QUICK_STARTS.map((q) => (
+              <button
+                key={q.label}
+                type="button"
+                className="compose-quick-chip"
+                disabled={busy}
+                onClick={() => applyQuickStart(q.prefix, q.cursorAt)}
+              >
+                {q.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <form className="compose-form" onSubmit={submit}>
           {recording ? (

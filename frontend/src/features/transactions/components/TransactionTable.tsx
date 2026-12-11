@@ -6,6 +6,7 @@ import { FixedBillToggle } from './FixedBillToggle'
 import { NoteEditor } from '../../../shared/components/NoteEditor'
 import { ClassificationEditor } from './ClassificationEditor'
 import { EssentialBadge } from './EssentialBadge'
+import { TransactionSheet } from './TransactionSheet'
 import { Repeat } from 'lucide-react'
 import { useRecurringDraft } from '../lib/recurringDraft'
 import { canMakeRecurring, recurringFlowOf, transactionToFlowForm } from '../lib/flows'
@@ -19,11 +20,12 @@ export function TransactionTable({ items, hideCategory = false }: { items: Trans
   const recurring = useRecurringDraft()
   // Mesma consulta do card de Recorrências (já em cache): diz quais transações já contam para uma recorrência.
   const flows = useRecurringFlows().data ?? []
-  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const selectedTx = selectedId ? items.find((t) => t.id === selectedId) ?? null : null
 
-  function toggleRow(id: string, e: MouseEvent<HTMLTableRowElement>) {
+  function openRow(id: string, e: MouseEvent<HTMLTableRowElement>) {
     if ((e.target as HTMLElement).closest('button, a, input, select, textarea, label')) return
-    setExpandedId((prev) => (prev === id ? null : id))
+    setSelectedId(id)
   }
   return (
     <div className="table-scroll">
@@ -52,9 +54,8 @@ export function TransactionTable({ items, hideCategory = false }: { items: Trans
           {items.map((t) => {
             const a = describeAmount(t)
             const time = formatBankTime(t.bankTime)
-            const expanded = expandedId === t.id
             return (
-              <tr key={t.id} className={expanded ? 'is-expanded' : undefined} onClick={(e) => toggleRow(t.id, e)}>
+              <tr key={t.id} onClick={(e) => openRow(t.id, e)}>
                 <td>
                   {t.purchaseDate ? (
                     <span title={`Compra parcelada em ${formatDay(t.purchaseDate)}; a parcela cai na fatura de ${formatDay(t.date)}`}>
@@ -125,6 +126,14 @@ export function TransactionTable({ items, hideCategory = false }: { items: Trans
           })}
         </tbody>
       </table>
+      {selectedTx && (
+        <TransactionSheet
+          key={selectedTx.id}
+          tx={selectedTx}
+          flows={flows}
+          onClose={() => setSelectedId(null)}
+        />
+      )}
     </div>
   )
 }
