@@ -46,10 +46,17 @@ function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n))
 }
 
+/** Sobra efetiva do ciclo, já considerando o saldo que veio do ciclo anterior quando informado. */
+export function effectiveCycleLeftover(cycle: Pick<CurrentCycle, 'leftoverWithPending' | 'carryover' | 'leftoverWithCarryover'>): number {
+  return cycle.carryover != null && cycle.leftoverWithCarryover != null ? cycle.leftoverWithCarryover : cycle.leftoverWithPending
+}
+
 /** Calcula o progresso financeiro vs. progresso do calendário no ciclo atual (estilo Copilot Money). */
 export function cyclePulse(cycle: CurrentCycle, now: Date): CyclePulseMetrics {
-  const totalIncome = Math.max(0, cycle.incomeTotal + cycle.pendingTotal)
-  const committed = Math.max(0, cycle.expensesTotal + cycle.toPayTotal)
+  const carry = cycle.carryover ?? 0
+  const leftover = effectiveCycleLeftover(cycle)
+  const totalIncome = Math.max(0, cycle.incomeTotal + cycle.pendingTotal) + Math.max(0, carry)
+  const committed = Math.max(0, cycle.expensesTotal + cycle.toPayTotal) + (carry < -0.004 ? -carry : 0)
   const spentRatio = totalIncome > 0 ? committed / totalIncome : committed > 0 ? 1 : 0
   const spentFill = clamp(spentRatio, 0, 1)
 
@@ -64,7 +71,7 @@ export function cyclePulse(cycle: CurrentCycle, now: Date): CyclePulseMetrics {
 
   let verdict: PaceVerdict = 'ok'
   let verdictLabel = 'No ritmo do ciclo'
-  if (cycle.leftoverWithPending < 0) {
+  if (leftover < -0.004) {
     verdict = 'over'
     verdictLabel = 'Acima do previsto'
   } else if (spentRatio > elapsedRatio + 0.08) {

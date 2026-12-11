@@ -1,14 +1,16 @@
 import { Link } from 'react-router'
-import { formatMonthLong, formatPercent } from '../../../shared/lib/format'
+import { formatBRL, formatMonthLong, formatPercent } from '../../../shared/lib/format'
 import { daysLeftInCycle } from '../../../shared/lib/months'
 import type { CurrentCycle } from '../api'
-import { cyclePulse } from '../lib/pulse'
+import { cyclePulse, effectiveCycleLeftover } from '../lib/pulse'
 import { StaticMoney } from './Money'
 
 /** Pulso do ciclo no Painel: barra de velocidade de gastos vs. linha de "Hoje" (estilo Copilot Money) + ritmo diário. */
 export function CyclePaceCard({ cycle, hidden, now }: { cycle: CurrentCycle; hidden: boolean; now: Date }) {
   const days = daysLeftInCycle(now, cycle.endsOn)
-  const leftover = cycle.leftoverWithPending
+  const leftover = effectiveCycleLeftover(cycle)
+  const carry = cycle.carryover ?? 0
+  const hasCarry = cycle.carryover != null && Math.abs(carry) >= 0.005
   const perDay = Math.max(0, leftover) / days
   const daysLabel = days === 1 ? 'último dia' : `${days}d restantes`
   const pulse = cyclePulse(cycle, now)
@@ -19,11 +21,16 @@ export function CyclePaceCard({ cycle, hidden, now }: { cycle: CurrentCycle; hid
         <div>
           <h2 id="bal-pace-title">Pulso de {formatMonthLong(cycle.month)}</h2>
           <p className="bal-pace-value">
-            <StaticMoney value={leftover} hidden={hidden} bad={leftover < 0} />
+            <StaticMoney value={leftover} hidden={hidden} bad={leftover < -0.004} />
             <span className="bal-pace-sub">livre</span>
           </p>
+          {hasCarry && !hidden && (
+            <p className="bal-pace-sub">
+              {carry > 0 ? `Inclui ${formatBRL(carry)} que sobrou do ciclo anterior` : `Desconta ${formatBRL(-carry)} do ciclo anterior`}
+            </p>
+          )}
         </div>
-        {leftover >= 0 ? (
+        {leftover >= -0.004 ? (
           <span className={`bal-pace-pill ${pulse.verdict === 'ahead' ? 'is-warn' : ''}`}>
             <strong>
               <StaticMoney value={perDay} hidden={hidden} />

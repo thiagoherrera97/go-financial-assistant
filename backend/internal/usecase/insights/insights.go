@@ -2,6 +2,7 @@ package insights
 
 import (
 	"context"
+	"math"
 	"slices"
 	"time"
 
@@ -225,18 +226,115 @@ func (i *Insights) MonthSheet(ctx context.Context, month, now time.Time) (planni
 		toPay[n] = planning.SheetPending{Label: e.Label, Date: e.Date, Amount: e.Amount}
 	}
 	sheet.SetToPay(toPay)
-	// O que sobrou do ciclo anterior (entradas − despesas dele) passa para este.
-	prevLines, err := i.reader.MonthLines(ctx, month.AddDate(0, -1, 0))
+	// O que veio do ciclo anterior: no ciclo atual com contas bancárias conectadas, é o saldo inicial real
+	// reconciliado pelo saldo bancário de hoje (evita acumular erro ou ignorar cheque especial da véspera);
+	// no ciclo seguinte, é a sobra projetada do ciclo atual; nos anteriores ou sem banco, a sobra do mês anterior.
+	carry, err := i.carryoverFor(ctx, month, now, lines, sheet)
 	if err != nil {
 		return planning.MonthSheet{}, err
 	}
-	var carry *float64
-	if len(prevLines) > 0 {
-		v := planning.BuildMonthSheet(month.AddDate(0, -1, 0), prevLines, nil, nil).Leftover
-		carry = &v
-	}
 	sheet.SetCarryover(carry)
 	return sheet, nil
+}
+
+// CycleCarryover devolve o saldo que veio do ciclo anterior para month (primeiro dia do mês), pela mesma regra de MonthSheet.
+func (i *Insights) CycleCarryover(ctx context.Context, month, now time.Time) (*float64, error) {
+	current := i.CycleKey(now)
+	if month.Equal(current) {
+		lines, err := i.reader.MonthLines(ctx, month)
+		if err != nil {
+			return nil, err
+		}
+		sheet := planning.BuildMonthSheet(month, lines, nil, nil)
+		return i.carryoverFor(ctx, month, now, lines, sheet)
+	}
+	return i.carryoverFor(ctx, month, now, nil, planning.MonthSheet{})
+}
+
+func (i *Insights) carryoverFor(ctx context.Context, month, now time.Time, lines []domain.MonthLine, sheet planning.MonthSheet) (*float64, error) {
+	current := i.CycleKey(now)
+	if month.Equal(current) || month.Equal(current.AddDate(0, 1, 0)) {
+		accounts, err := i.reader.Accounts(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if bank := BankBalance(accounts); bank != nil {
+			if month.Equal(current) {
+				unpaid := unpaidCardBills(lines, accounts, civilDay(now))
+				v := round2Zero((*bank - unpaid) - (sheet.Leftover - sheet.Invested))
+				return &v, nil
+			}
+			currSheet, err := i.MonthSheet(ctx, current, now)
+			if err != nil {
+				return nil, err
+			}
+			v := round2Zero(currSheet.LeftoverWithCarryover)
+			return &v, nil
+		}
+	}
+	prevLines, err := i.reader.MonthLines(ctx, month.AddDate(0, -1, 0))
+	if err != nil {
+		return nil, err
+	}
+	if len(prevLines) == 0 {
+		return nil, nil
+	}
+	v := round2Zero(planning.BuildMonthSheet(month.AddDate(0, -1, 0), prevLines, nil, nil).Leftover)
+	return &v, nil
+}
+
+// unpaidCardBills soma as faturas de cartão deste ciclo que ainda não saíram da conta corrente hoje.
+// Uma fatura já conta como paga se venceu antes de hoje ou se o saldo devedor total do cartão já está abaixo dela.
+func unpaidCardBills(lines []domain.MonthLine, accounts []domain.Account, today time.Time) float64 {
+	byID := make(map[string]domain.Account, len(accounts))
+	for _, a := range accounts {
+		byID[a.ID.String()] = a
+	}
+	type bill struct {
+		total float64
+		due   *time.Time
+	}
+	bills := map[string]*bill{}
+	for _, l := range lines {
+		if l.Kind != string(domain.KindExpense) || !l.Card || l.AccountID == "" {
+			continue
+		}
+		b := bills[l.AccountID]
+		if b == nil {
+			b = &bill{}
+			bills[l.AccountID] = b
+		}
+		b.total += l.Amount
+		if l.BillDueDate != nil {
+			d := civilDay(*l.BillDueDate)
+			if b.due == nil || d.After(*b.due) {
+				b.due = &d
+			}
+		}
+	}
+	var unpaid float64
+	for id, b := range bills {
+		total := round2Zero(b.total)
+		if total <= 0 {
+			continue
+		}
+		if b.due != nil && today.After(*b.due) {
+			continue
+		}
+		if acc, ok := byID[id]; ok && acc.Balance < total-0.50 {
+			continue
+		}
+		unpaid += total
+	}
+	return round2Zero(unpaid)
+}
+
+func round2Zero(v float64) float64 {
+	r := math.Round(v*100) / 100
+	if math.Abs(r) < 0.005 {
+		return 0
+	}
+	return r
 }
 
 // Review roda os detectores da revisão sobre o mês to (primeiro dia).

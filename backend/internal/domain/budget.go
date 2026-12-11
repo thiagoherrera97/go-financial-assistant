@@ -65,5 +65,6 @@ type MonthLine struct {
 	Card        bool   // no cartão de crédito
 	Synthetic   string // "" (real), "forecast" (parcela prevista) ou "bill" (ajuste pelo total da fatura)
 	Date        time.Time
+	BillDueDate *time.Time // vencimento da fatura do cartão, quando houver
 	Note        string
 }

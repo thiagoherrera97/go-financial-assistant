@@ -120,6 +120,20 @@ export default function MonthSheetPage() {
         {(s) => (
           <div className={sheet.isPlaceholderData ? 'is-stale' : undefined}>
             <div className="tiles">
+              {s.carryover != null && (
+                <StatTile
+                  label="Saldo inicial"
+                  tone={signTone(s.carryover)}
+                  value={formatBRL(s.carryover)}
+                  note={
+                    Math.abs(s.carryover) < 0.005
+                      ? 'Começou zerado'
+                      : s.carryover > 0
+                        ? 'Sobrou do ciclo anterior'
+                        : 'Começou negativo (ciclo anterior)'
+                  }
+                />
+              )}
               <StatTile
                 label="Entradas"
                 tone="good"
@@ -141,6 +155,18 @@ export default function MonthSheetPage() {
                   days > 0 && left.value > 0
                     ? `~${formatBRL(left.value / days)}/dia ${days === 1 ? 'no último dia' : `nos ${days} dias restantes`}`
                     : undefined
+                if (s.carryover != null) {
+                  const forecast = s.pendingTotal > 0 || s.toPayTotal > 0 ? 'contando o que falta receber e pagar' : 'inicial + entradas − despesas'
+                  return (
+                    <StatTile
+                      label="Saldo final"
+                      tone={signTone(s.leftoverWithCarryover)}
+                      to="/projecao"
+                      value={formatBRL(s.leftoverWithCarryover)}
+                      note={[pace, forecast].filter(Boolean).join(' · ')}
+                    />
+                  )
+                }
                 const note = [pace, left.note].filter(Boolean).join(' · ') || undefined
                 return (
                   <StatTile

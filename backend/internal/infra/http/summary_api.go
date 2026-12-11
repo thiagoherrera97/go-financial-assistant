@@ -38,9 +38,15 @@ func (a *api) summary(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	bank := insights.BankBalance(accounts)
+	carry, err := a.insights.CycleCarryover(r.Context(), month, a.localNow())
+	if err != nil {
+		a.fail(w, "resumo", err)
+		return
+	}
 	start, end := a.insights.Cycles().Bounds(month)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"month": formatMonth(month), "current": toTotalsJSON(totals[1]), "previous": toTotalsJSON(totals[0]), "bankBalance": bank,
+		"carryover":  carry,
 		"otherShare": totals[1].OtherShare(),
 		"startsOn":   start.Format("2006-01-02"), "endsOn": end.Format("2006-01-02"),
 	})

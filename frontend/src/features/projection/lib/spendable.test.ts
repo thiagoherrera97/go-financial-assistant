@@ -28,6 +28,11 @@ describe('spendable', () => {
     expect(s.perDayGoal).toBe(0)
   })
 
+  it('desconta o saldo negativo do ciclo anterior', () => {
+    const s = spendable({ leftoverWithPending: 99.9, carryover: -99.9, leftoverWithCarryover: 0, fixedTotal: 0 }, 0, 0, today)
+    expect(s.toBreakEven).toBe(0)
+  })
+
   it('conta os dias até o fim do mês', () => {
     expect(daysLeftInMonth(new Date(2026, 1, 28))).toBe(1)
     expect(daysLeftInMonth(new Date(2026, 0, 1))).toBe(31)

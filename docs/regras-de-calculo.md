@@ -160,7 +160,11 @@ O mês como na planilha (`GET /api/month`, página **Mês**), pelo mesmo critér
 - **Fatura de cada cartão:** o total do mês da fatura, por categoria (compras menos estornos), mais as parcelas previstas e o ajuste pelo total do banco em linhas separadas. Lançamento manual no cartão (sem conta) entra como "Cartão (lançado à mão)".
 - **Outras despesas:** o resto fora do cartão, por categoria; o que está em Outros aparece pelo nome (Pix para uma pessoa, um boleto).
 - **Sobra** = entradas − (fixas + faturas + outras). Com salário a receber, mostra também a sobra contando com ele. Aplicações e resgates ficam fora da sobra e aparecem à parte.
-- **Veio do ciclo anterior:** a sobra do ciclo anterior (só as entradas − despesas dele, sem acumular os anteriores). O card Sobra soma esse valor; sem lançamentos no ciclo anterior, não aparece. A tela mostra o período (ex.: 13/nov – 14/dez).
+- **Saldo inicial e saldo final:** a tela mostra **Saldo inicial → Entradas → Despesas → Saldo final** (saldo final = inicial + entradas − despesas, contando o que falta receber e pagar). O saldo inicial é:
+  - **No ciclo atual, com conta corrente conectada:** o saldo real na virada, reconstruído a partir do saldo do banco hoje: (contas correntes + caixinhas − faturas deste ciclo que ainda não saíram da conta) − (entradas − despesas − aplicações líquidas do ciclo até agora). Assim o saldo final bate com o banco e um negativo da véspera (ex.: débito no cheque especial um dia antes do salário) não vira "sobra". Uma fatura conta como já paga quando o vencimento passou ou quando o saldo devedor do cartão já é menor que ela.
+  - **No ciclo seguinte:** o saldo final previsto do ciclo atual.
+  - **Nos ciclos passados ou sem conta corrente:** a sobra do ciclo anterior (só as entradas − despesas dele, sem acumular os anteriores); sem lançamentos no ciclo anterior, não aparece.
+  - O Painel (Pulso), a barra "Destino das entradas", a Projeção ("quanto ainda dá para gastar") e o "Saldo do mês" da Visão geral usam o mesmo saldo final. A tela mostra o período (ex.: 13/nov – 14/dez).
 
 ## Mês em andamento
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BalanceInstitution, CurrentCycle } from '../api'
-import { buildUpcomingEvents, cyclePulse, formatCountdown } from './pulse'
+import { buildUpcomingEvents, cyclePulse, effectiveCycleLeftover, formatCountdown } from './pulse'
 
 const baseCycle: CurrentCycle = {
   month: '2026-11',
@@ -32,6 +32,15 @@ describe('cyclePulse', () => {
     const p = cyclePulse({ ...baseCycle, expensesTotal: 11000, leftoverWithPending: -1500 }, new Date(2026, 10, 20))
     expect(p.verdict).toBe('over')
     expect(p.spentFill).toBe(1)
+  })
+
+  it('usa a sobra com o saldo do ciclo anterior quando vem da API', () => {
+    const cycle = { ...baseCycle, incomeTotal: 6135.11, pendingTotal: 0, expensesTotal: 6035.21, toPayTotal: 0, leftoverWithPending: 99.9, carryover: -99.9, leftoverWithCarryover: 0 }
+    expect(effectiveCycleLeftover(cycle)).toBe(0)
+    const p = cyclePulse(cycle, new Date(2026, 10, 28))
+    expect(p.committed).toBeCloseTo(6135.11, 2)
+    expect(p.verdict).not.toBe('over')
+    expect(effectiveCycleLeftover(baseCycle)).toBe(5000)
   })
 })
 

@@ -100,6 +100,8 @@ export interface CurrentCycle {
   startsOn?: string
   endsOn?: string
   leftoverWithPending: number
+  carryover?: number | null
+  leftoverWithCarryover?: number
   incomeTotal: number
   pendingTotal: number
   expensesTotal: number

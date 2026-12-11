@@ -75,8 +75,17 @@ function OtherShareNotice({ share }: { share: number | null }) {
 
 function Tiles({ data, stale, partial, expected, toPay }: { data: NonNullable<ReturnType<typeof useSummary>['data']>; stale: boolean; partial: boolean; expected: number; toPay: number }) {
   const { current: c, previous: p } = data
-  const balance = c.income + expected - c.expense - toPay
+  const carry = data.carryover ?? 0
+  const hasCarry = data.carryover != null && Math.abs(carry) >= 0.005
+  const cycleBalance = c.income + expected - c.expense - toPay
+  const balance = hasCarry ? Math.round((cycleBalance + carry) * 100) / 100 : cycleBalance
   const invested = c.applied - c.redeemed
+  const balanceNote = [
+    hasCarry ? `contando ${formatBRL(carry)} do ciclo anterior` : undefined,
+    expected > 0 || toPay > 0 ? `Com o que já caiu: ${formatBRL(c.income - c.expense)}` : undefined,
+  ]
+    .filter(Boolean)
+    .join(' · ') || undefined
 
   return (
     <div className={`tiles chart-body ${stale ? 'is-stale' : ''}`}>
@@ -101,7 +110,7 @@ function Tiles({ data, stale, partial, expected, toPay }: { data: NonNullable<Re
         tone={signTone(balance)}
         to={`/mes?mes=${c.month}`}
         value={formatBRL(balance)}
-        note={expected > 0 || toPay > 0 ? `Com o que já caiu: ${formatBRL(c.income - c.expense)}` : undefined}
+        note={balanceNote}
         compare={partial ? undefined : { current: balance, previous: p.income - p.expense, previousMonth: p.month, upIsGood: true }}
       />
       <StatTile

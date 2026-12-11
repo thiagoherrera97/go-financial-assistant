@@ -4,7 +4,7 @@ import { StatTile } from '../../../shared/components/StatTile'
 import { formatBRL, formatMonthLong } from '../../../shared/lib/format'
 import { currentMonth } from '../../../shared/lib/months'
 import { useDebts, useMonthTotals, type Debt } from '../api'
-import { debtLabel, debtRemaining, loadGoal, saveGoal, spendable, type DebtGoal } from '../lib/spendable'
+import { debtLabel, debtRemaining, effectiveMonthLeftover, loadGoal, saveGoal, spendable, type DebtGoal } from '../lib/spendable'
 
 /** A dívida escolhida; sem escolha salva, a primeira em aberto com a mãe. debtId '' é "digitar outra". */
 function pickDebt(debts: Debt[], goal: DebtGoal): Debt | undefined {
@@ -59,7 +59,8 @@ export function SpendableCard({ averageFixed }: { averageFixed: number }) {
                 />
               </div>
               <p className="tile-note">
-                Conta: sobra do mês com o que ainda falta receber e pagar ({formatBRL(sheet.leftoverWithPending)})
+                Conta: sobra do ciclo ({formatBRL(effectiveMonthLeftover(sheet))}
+                {sheet.carryover != null && Math.abs(sheet.carryover) >= 0.005 && <>, contando {formatBRL(sheet.carryover)} do ciclo anterior</>})
                 {s.fixedToCome > 0 && <> menos as contas fixas que ainda devem cair ({formatBRL(s.fixedToCome)}, pela média)</>}. Compras no cartão
                 podem entrar só na fatura do mês que vem.
               </p>

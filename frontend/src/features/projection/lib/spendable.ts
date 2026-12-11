@@ -6,10 +6,19 @@ import { daysLeftInCycle } from '../../../shared/lib/months'
 export interface MonthNumbers {
   /** Entradas menos despesas já lançadas, contando o salário que ainda vai cair. */
   leftoverWithPending: number
+  /** Saldo que veio do ciclo anterior, quando informado pela API. */
+  carryover?: number | null
+  /** Sobra contando o saldo do ciclo anterior e o que falta receber/pagar. */
+  leftoverWithCarryover?: number
   /** Fixas e parcelas fora do cartão já lançadas no mês. */
   fixedTotal: number
   /** Último dia do ciclo do salário (AAAA-MM-DD), quando a API informa. */
   endsOn?: string
+}
+
+/** Sobra do mês já considerando o saldo do ciclo anterior, quando informado. */
+export function effectiveMonthLeftover(month: Pick<MonthNumbers, 'leftoverWithPending' | 'carryover' | 'leftoverWithCarryover'>): number {
+  return month.carryover != null && month.leftoverWithCarryover != null ? month.leftoverWithCarryover : month.leftoverWithPending
 }
 
 export interface Spendable {
@@ -31,7 +40,7 @@ export const daysLeftInMonth = daysLeftInCycle
 
 export function spendable(month: MonthNumbers, averageFixed: number, goal: number, today: Date): Spendable {
   const fixedToCome = Math.max(0, averageFixed - month.fixedTotal)
-  const toBreakEven = month.leftoverWithPending - fixedToCome
+  const toBreakEven = effectiveMonthLeftover(month) - fixedToCome
   const toReachGoal = toBreakEven - Math.max(0, goal)
   const daysLeft = daysLeftInMonth(today, month.endsOn)
   return {

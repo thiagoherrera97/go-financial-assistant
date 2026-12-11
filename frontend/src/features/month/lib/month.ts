@@ -27,14 +27,14 @@ const shortDay = (iso: string) => {
 export const formatCycle = (startsOn: string, endsOn: string) => `${shortDay(startsOn)} – ${shortDay(endsOn)}`
 
 /** A sobra do ciclo: soma o que falta receber (salário e entradas recorrentes), desconta o que falta pagar (saídas
- * recorrentes) e soma o que veio do ciclo anterior, quando há. */
+ * recorrentes) e soma o saldo que veio do ciclo anterior, quando diferente de zero. */
 export function sheetLeftover(
   s: Pick<MonthSheet, 'leftover' | 'leftoverWithPending' | 'pendingTotal' | 'carryover' | 'leftoverWithCarryover'> & { toPayTotal?: number },
 ): { value: number; note: string } {
   const toPay = (s.toPayTotal ?? 0) > 0
   const forecast = s.pendingTotal > 0 && toPay ? 'o que falta receber e pagar' : toPay ? 'o que falta pagar' : 'o que falta receber'
   const pending = s.pendingTotal > 0 || toPay
-  if (s.carryover != null) {
+  if (s.carryover != null && Math.abs(s.carryover) >= 0.005) {
     const what = `contando ${formatBRL(s.carryover)} do ciclo anterior`
     return { value: s.leftoverWithCarryover, note: pending ? `${what} e ${forecast}` : what }
   }
@@ -43,7 +43,7 @@ export function sheetLeftover(
 }
 
 export interface FlowSegment {
-  key: 'fixed' | 'cards' | 'other' | 'leftover'
+  key: 'carryover' | 'fixed' | 'cards' | 'other' | 'leftover'
   label: string
   amount: number
   share: number
@@ -51,20 +51,27 @@ export interface FlowSegment {
   to: string
 }
 
-/** Quebra as entradas do ciclo em barras proporcionais (Fixas, Cartões, Outras e Sobra) para leitura visual imediata. */
+/** Quebra as entradas do ciclo (somando eventual sobra do ciclo anterior) em barras proporcionais. */
 export function cycleFlowParts(
-  s: Pick<MonthSheet, 'month' | 'incomeTotal' | 'pendingTotal' | 'fixedTotal' | 'toPayTotal' | 'cardsTotal' | 'otherTotal' | 'leftoverWithPending'>,
+  s: Pick<MonthSheet, 'month' | 'incomeTotal' | 'pendingTotal' | 'fixedTotal' | 'toPayTotal' | 'cardsTotal' | 'otherTotal' | 'leftoverWithPending'> & {
+    carryover?: number | null
+    leftoverWithCarryover?: number
+  },
 ): { segments: FlowSegment[]; overBudget: boolean } {
-  const income = Math.max(0, s.incomeTotal + s.pendingTotal)
+  const carry = s.carryover ?? 0
+  const effectiveLeftover = s.carryover != null && s.leftoverWithCarryover != null ? s.leftoverWithCarryover : s.leftoverWithPending
+  const income = Math.max(0, s.incomeTotal + s.pendingTotal) + Math.max(0, carry)
+  const negCarry = carry < -0.004 ? -carry : 0
   const fixed = Math.max(0, s.fixedTotal + s.toPayTotal)
   const cards = Math.max(0, s.cardsTotal)
   const other = Math.max(0, s.otherTotal)
-  const leftover = Math.max(0, s.leftoverWithPending)
-  const spent = fixed + cards + other
+  const leftover = Math.max(0, effectiveLeftover)
+  const spent = negCarry + fixed + cards + other
   const denom = Math.max(income, spent)
   if (denom <= 0.004) return { segments: [], overBudget: false }
 
   const raw: Omit<FlowSegment, 'share'>[] = [
+    { key: 'carryover', label: 'Ciclo anterior', amount: negCarry, color: 'var(--bad)', to: `/mes?mes=${s.month}` },
     { key: 'fixed', label: 'Fixas', amount: fixed, color: 'var(--series-1)', to: `/orcamento?mes=${s.month}` },
     { key: 'cards', label: 'Cartões', amount: cards, color: 'var(--accent)', to: '/faturas' },
     { key: 'other', label: 'Outras', amount: other, color: 'var(--series-2)', to: `/gastos?mes=${s.month}` },

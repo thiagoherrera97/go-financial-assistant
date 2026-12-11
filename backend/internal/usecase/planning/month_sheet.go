@@ -238,4 +238,10 @@ func (g *group) items() ([]SheetItem, float64) {
 	return out, round2(total)
 }
 
-func round2(v float64) float64 { return math.Round(v*100) / 100 }
+func round2(v float64) float64 {
+	r := math.Round(v*100) / 100
+	if r == 0 {
+		return 0
+	}
+	return r
+}

@@ -15,6 +15,8 @@ export interface Summary {
   previous: Totals
   /** Soma das contas correntes; null quando não há conta sincronizada. */
   bankBalance: number | null
+  /** Saldo que veio do ciclo anterior; null quando não há histórico. */
+  carryover?: number | null
   /** Parcela das despesas do mês que está em "Outros" (0 a 1); null quando o mês não tem despesas. */
   otherShare: number | null
 }
