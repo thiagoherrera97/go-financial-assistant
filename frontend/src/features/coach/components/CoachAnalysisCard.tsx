@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Bot, CircleHelp, Trash2 } from 'lucide-react'
+import { CircleHelp, Trash2 } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
+import { Capi } from '../../../shared/components/Capi'
 import { cleanLabel } from '../../../shared/lib/labels'
 import { byPriority, priorityLabel, questionsOf, type CoachQuestion } from '../lib/coach'
 import { formatBRL } from '../../../shared/lib/format'
@@ -27,7 +28,7 @@ export function CoachAnalysisCard({ analysis, month }: { analysis: CoachAnalysis
   return (
     <section className="coach-analysis" aria-label={`Análise de ${when}`}>
       <h3 className="bill-head">
-        <Bot size={18} aria-hidden="true" /> Análise de {when}
+        <Capi mood="happy" size={28} /> Análise de {when}
         <button
           type="button"
           className="btn btn-small"

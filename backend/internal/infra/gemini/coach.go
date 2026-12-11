@@ -9,8 +9,8 @@ import (
 	"google.golang.org/genai"
 )
 
-// defaultCoachModel é um modelo estável da documentação oficial; COACH_GEMINI_MODEL troca.
-const defaultCoachModel = "gemini-3.5-flash-lite"
+// defaultCoachModel é um modelo gratuito estável mais capaz que o flash-lite; COACH_GEMINI_MODEL troca.
+const defaultCoachModel = "gemini-3.8-flash"
 
 const (
 	maxCoachOutputTokens = 2048

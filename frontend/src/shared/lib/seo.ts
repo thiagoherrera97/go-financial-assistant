@@ -53,8 +53,8 @@ const ROUTE_META: Record<string, { title: string; description: string }> = {
     description: 'Controle pagamentos recorrentes e planos de fornecedores e prestadores.',
   },
   '/coach': {
-    title: 'Coach',
-    description: 'Análises financeiras personalizadas com inteligência artificial sobre seus gastos.',
+    title: 'Capi',
+    description: 'Análise inteligente dos seus gastos com a Capi e atalho para o seu Gemini Pro.',
   },
   '/projecao': {
     title: 'Projeção',

@@ -1,14 +1,68 @@
-/* Coach */
+/* Capi — Analista de Gastos */
+.capi-coach-hero {
+  display: flex; align-items: center; gap: 18px;
+  padding: 22px 24px; border-radius: var(--r-xl); color: var(--hero-ink);
+  background:
+    radial-gradient(85% 130% at 100% -10%, rgba(167, 139, 250, 0.52) 0%, transparent 55%),
+    radial-gradient(65% 95% at 10% 110%, rgba(52, 211, 153, 0.28) 0%, transparent 58%),
+    linear-gradient(145deg, #5e27cf 0%, #371583 55%, #1d0c4a 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), var(--shadow-md);
+}
+.capi-coach-character {
+  display: grid; place-items: center; flex: none;
+  width: 92px; height: 92px; border-radius: 26px;
+  background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+.capi-coach-copy { min-width: 0; flex: 1; display: grid; gap: 6px; }
+.capi-coach-eyebrow { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: rgba(255, 255, 255, 0.74); }
+.capi-coach-copy h2 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; margin: 0; }
+.capi-coach-speech { font-size: 0.9375rem; color: rgba(255, 255, 255, 0.88); line-height: 1.45; margin: 0; }
+.capi-coach-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.capi-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  font-size: 0.78rem; color: rgba(255, 255, 255, 0.92);
+}
+.capi-pill strong { color: #ffffff; font-weight: 700; }
+.capi-pill.is-bad { background: rgba(251, 113, 133, 0.22); }
+.capi-pill.is-good { background: rgba(52, 211, 153, 0.2); }
+
+.capi-section-title { margin-top: 20px; }
+.capi-insights-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.capi-insight-card { display: flex; flex-direction: column; gap: 8px; }
+.capi-insight-card h3 { font-size: 1rem; font-weight: 650; letter-spacing: -0.01em; margin: 0; }
+.capi-insight-card p { font-size: 0.875rem; color: var(--text-secondary); line-height: 1.45; margin: 0; }
+.capi-insight-badge {
+  align-self: flex-start; padding: 3px 10px; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 650; background: var(--surface-2); color: var(--text-secondary);
+}
+.capi-insight-badge.is-bad { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+.capi-insight-badge.is-good { background: color-mix(in srgb, var(--good) 14%, transparent); color: var(--good); }
+.capi-insight-link { margin-top: auto; padding-top: 4px; font-size: 0.8125rem; font-weight: 650; text-decoration: none; }
+.capi-insight-link:hover { text-decoration: underline; }
+
+.capi-ai-box { border-color: color-mix(in srgb, var(--accent) 26%, var(--card-border)); }
+
+@media (max-width: 640px) {
+  .capi-coach-hero { flex-direction: column; align-items: flex-start; gap: 14px; padding: 20px 18px; }
+  .capi-coach-character { width: 76px; height: 76px; border-radius: 22px; }
+  .capi-coach-character .capi { width: 70px; height: 70px; }
+}
+
+.coach-preview { padding-top: 12px; border-top: 1px solid var(--grid); }
 .coach-preview-summary {
   list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px;
 }
 .coach-preview-summary::-webkit-details-marker { display: none; }
-.coach-preview-hint { font-size: 0.8125rem; font-weight: 500; color: var(--accent-ink); flex: none; }
+.coach-preview-label { font-size: 0.875rem; font-weight: 600; color: var(--text-secondary); }
+.coach-preview-hint { font-size: 0.8125rem; font-weight: 600; color: var(--accent-ink); flex: none; }
 .coach-preview[open] .coach-preview-hint { display: none; }
 .coach-list, .coach-names { margin: 8px 0; padding-left: 20px; font-size: 0.9375rem; color: var(--text-secondary); }
 .coach-names li { overflow-wrap: anywhere; }
 .coach-sub { margin: 12px 0 4px; font-size: 0.9375rem; font-weight: 600; }
-.coach-json { margin-top: 8px; font-size: 0.8125rem; }
+.coach-json { margin-top: 10px; font-size: 0.8125rem; }
+.coach-json summary { cursor: pointer; color: var(--text-secondary); font-weight: 500; }
 .coach-json pre { max-height: 320px; overflow: auto; padding: 12px; border-radius: var(--r-sm); background: var(--surface-2); font-family: var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .coach-summary { margin: 0; }
 .coach-question { display: flex; gap: 6px; align-items: flex-start; font-weight: 600; }
