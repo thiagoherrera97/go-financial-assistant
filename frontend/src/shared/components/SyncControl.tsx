@@ -2,6 +2,7 @@ import { RefreshCw } from 'lucide-react'
 import { ApiError } from '../api/request'
 import type { SyncResult } from '../api/sync'
 import { freshnessText } from '../lib/format'
+import { trackEvent } from '../lib/tracking'
 import { useSync } from '../lib/useSync'
 
 const MEU_PLUGGY = 'https://meu.pluggy.ai'
@@ -28,10 +29,14 @@ function resultText(r: SyncResult): string {
  */
 export function SyncControl({ compact = false }: { compact?: boolean }) {
   const sync = useSync()
+  const triggerSync = () => {
+    trackEvent('sync_trigger')
+    sync.mutate()
+  }
 
   if (compact) {
     return (
-      <button type="button" className="icon-btn" aria-label="Sincronizar" disabled={sync.pending} onClick={() => sync.mutate()}>
+      <button type="button" className="icon-btn" aria-label="Sincronizar" disabled={sync.pending} onClick={triggerSync}>
         <RefreshCw size={20} className={sync.pending ? 'sync-spin' : undefined} aria-hidden="true" />
       </button>
     )
@@ -39,7 +44,7 @@ export function SyncControl({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="sync-control">
-      <button type="button" className="btn sync-btn" disabled={sync.pending} onClick={() => sync.mutate()}>
+      <button type="button" className="btn sync-btn" disabled={sync.pending} onClick={triggerSync}>
         <RefreshCw size={16} className={sync.pending ? 'sync-spin' : undefined} aria-hidden="true" /> {sync.pending ? 'Sincronizando…' : 'Sincronizar'}
       </button>
       <div role="status" className="sync-status">

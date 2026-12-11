@@ -2,13 +2,101 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <title>FinAssist</title>
+    <meta name="theme-color" content="#6c2ecf" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#4c1fa3" media="(prefers-color-scheme: dark)" />
+
+    <title>FinAssist — Painel Pessoal de Finanças</title>
+    <meta
+      name="description"
+      content="Painel pessoal de finanças com Open Finance: acompanhe saldos, faturas de cartão, gastos por categoria, orçamento, metas, projeção e investimentos em tempo real."
+    />
+    <meta name="robots" content="index, follow" />
+
+    <!-- Open Graph / Social -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="FinAssist" />
+    <meta property="og:title" content="FinAssist — Painel Pessoal de Finanças" />
+    <meta
+      property="og:description"
+      content="Acompanhe saldos, faturas de cartão, gastos, orçamento, metas e investimentos com privacidade e clareza."
+    />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="FinAssist — Painel Pessoal de Finanças" />
+    <meta
+      name="twitter:description"
+      content="Painel pessoal de finanças com Open Finance, faturas, orçamento, metas e projeção."
+    />
+
+    <!-- Icons & PWA -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!-- Preload da fonte principal para eliminar atraso de tipografia e evitar layout shift -->
+    <link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin />
+
+    <!-- Dados estruturados (SEO) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "FinAssist",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "pt-BR",
+        "description": "Painel pessoal de finanças com Open Finance, faturas de cartão, gastos por categoria, orçamento, metas, projeção e investimentos.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        }
+      }
+    </script>
+
+    <!-- Shell crítico mínimo para First Contentful Paint imediato e CLS zero -->
+    <style>
+      :root { --boot-bg: #f4f3f8; --boot-surface: #ffffff; --boot-hero: #6c2ecf; --boot-shimmer: #e7e4ef; }
+      @media (prefers-color-scheme: dark) {
+        :root { --boot-bg: #0e0c13; --boot-surface: #18151f; --boot-hero: #4c1fa3; --boot-shimmer: #221e2b; }
+      }
+      body { margin: 0; background: var(--boot-bg); font-family: Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      .boot-shell { min-height: 100vh; display: flex; flex-direction: column; }
+      .boot-bar { height: 56px; background: var(--boot-hero); }
+      .boot-main { max-width: 1160px; width: 100%; margin: 0 auto; padding: 28px 20px; box-sizing: border-box; }
+      .boot-hero { height: 220px; border-radius: 24px; background: var(--boot-surface); box-shadow: 0 1px 2px rgba(35,20,70,.05); overflow: hidden; }
+      .boot-hero::before { content: ''; display: block; height: 152px; background: var(--boot-hero); }
+      .boot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }
+      .boot-card { height: 180px; border-radius: 20px; background: var(--boot-surface); }
+      @media (min-width: 901px) {
+        .boot-shell { display: grid; grid-template-columns: 256px minmax(0, 1fr); }
+        .boot-bar { height: 100vh; background: var(--boot-surface); }
+        .boot-main { padding: 32px 40px; }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-shell" aria-busy="true" aria-label="Carregando FinAssist">
+        <div class="boot-bar"></div>
+        <div class="boot-main">
+          <div class="boot-hero"></div>
+          <div class="boot-grid">
+            <div class="boot-card"></div>
+            <div class="boot-card"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <noscript>
+      <p style="padding: 24px; font-family: system-ui, sans-serif;">
+        O FinAssist precisa de JavaScript habilitado para exibir seu painel financeiro.
+      </p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

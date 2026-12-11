@@ -15,6 +15,7 @@ import {
   Moon,
   ScanSearch,
   Scale,
+  Search,
   Settings,
   Sun,
   Tags,
@@ -23,13 +24,20 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { useTheme } from '../shared/lib/theme'
 import { logout, useMe } from '../features/auth/api'
 import { SyncControl } from '../shared/components/SyncControl'
-import { ComposeFab, ComposePanel } from '../shared/components/ComposePanel'
+import { ComposeFab } from '../shared/components/ComposeFab'
 import { ComposeProvider } from '../shared/lib/compose'
+import { useCompose } from '../shared/lib/composeContext'
+import { prefetchRoute } from '../routes'
+import { applyRouteSEO } from '../shared/lib/seo'
+import { trackEvent, trackPageView } from '../shared/lib/tracking'
+
+const LazyComposePanel = lazy(() => import('../shared/components/ComposePanel').then((m) => ({ default: m.ComposePanel })))
+const LazyCommandPalette = lazy(() => import('./CommandPalette'))
 
 interface Item {
   to: string
@@ -74,6 +82,65 @@ const SECTIONS: { title?: string; tone: string; items: Item[] }[] = [
   { title: 'Patrimônio', tone: 'wealth', items: [{ to: '/investimentos', label: 'Investimentos', Icon: TrendingUp }] },
 ]
 
+// Atalhos de polegar no celular: os 4 destinos mais usados no dia a dia + botão "Mais" que abre a gaveta.
+const MOBILE_DOCK: Item[] = [
+  { to: '/', label: 'Painel', Icon: Landmark },
+  { to: '/mes', label: 'Ciclo', Icon: FileSpreadsheet },
+  { to: '/transacoes', label: 'Extrato', Icon: ArrowLeftRight },
+  { to: '/faturas', label: 'Faturas', Icon: CreditCard },
+]
+
+function ComposePanelSlot() {
+  const { open } = useCompose()
+  if (!open) return null
+  return (
+    <Suspense fallback={null}>
+      <LazyComposePanel />
+    </Suspense>
+  )
+}
+
+function CommandPaletteTrigger({
+  paletteOpen,
+  setPaletteOpen,
+  theme,
+  onToggleTheme,
+}: {
+  paletteOpen: boolean
+  setPaletteOpen: (open: boolean) => void
+  theme: 'light' | 'dark'
+  onToggleTheme: () => void
+}) {
+  const { setOpen: setComposeOpen } = useCompose()
+
+  const paletteItems = useMemo(
+    () => [
+      ...SECTIONS.flatMap((s) =>
+        s.items.map((item) => ({
+          ...item,
+          section: s.title ?? 'Início',
+        })),
+      ),
+      { to: '/configuracoes', label: 'Configurações', section: 'Sistema', Icon: Settings },
+    ],
+    [],
+  )
+
+  if (!paletteOpen) return null
+  return (
+    <Suspense fallback={null}>
+      <LazyCommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        items={paletteItems}
+        theme={theme}
+        onToggleTheme={onToggleTheme}
+        onOpenCompose={() => setComposeOpen(true)}
+      />
+    </Suspense>
+  )
+}
+
 export function Layout({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -84,11 +151,14 @@ export function Layout({ children }: { children: ReactNode }) {
   const owner = me?.name?.trim() ?? ''
   const screen = screenLabel(pathname)
 
-  // A aba do navegador diz a tela e de quem é o app: com duas instalações abertas, dá para saber qual é qual.
+  // Atualiza título, meta description, Open Graph, canonical e registra pageview a cada navegação.
   useEffect(() => {
-    document.title = [screen, owner ? `FinAssist de ${owner}` : 'FinAssist'].filter(Boolean).join(' · ')
-  }, [screen, owner])
+    applyRouteSEO(pathname, owner)
+    trackPageView(pathname)
+  }, [pathname, owner])
+
   const [open, setOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
 
   // Em telas estreitas o menu é uma gaveta: Esc fecha.
   useEffect(() => {
@@ -97,6 +167,26 @@ export function Layout({ children }: { children: ReactNode }) {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [open])
+
+  // Atalho global ⌘K / Ctrl+K para navegação rápida.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaletteOpen((prev) => {
+          if (!prev) trackEvent('command_palette_open')
+          return !prev
+        })
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+
+  function handleThemeToggle() {
+    trackEvent('theme_toggle')
+    toggle()
+  }
 
   async function handleLogout() {
     // Se o logout falhar, o cookie expira sozinho; mesmo assim saímos da tela.
@@ -107,6 +197,9 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <ComposeProvider>
+      <a className="skip-link" href="#main-content">
+        Pular para o conteúdo
+      </a>
       <div className="app">
         <header className="mobilebar">
           <button type="button" className="icon-btn" aria-label="Abrir menu" aria-expanded={open} aria-controls="sidebar" onClick={() => setOpen(true)}>
@@ -141,6 +234,20 @@ export function Layout({ children }: { children: ReactNode }) {
             </button>
           </div>
 
+          <button
+            type="button"
+            className="side-search"
+            onClick={() => {
+              trackEvent('command_palette_open')
+              setOpen(false)
+              setPaletteOpen(true)
+            }}
+          >
+            <Search size={15} aria-hidden="true" />
+            <span>Ir para…</span>
+            <kbd aria-hidden="true">⌘K</kbd>
+          </button>
+
           <SyncControl />
 
           <nav aria-label="Principal" className="side-nav">
@@ -148,7 +255,16 @@ export function Layout({ children }: { children: ReactNode }) {
               <div className={`side-section tone-${section.tone}`} key={section.title ?? i}>
                 {section.title && <p className="side-title">{section.title}</p>}
                 {section.items.map(({ to, label, Icon }) => (
-                  <NavLink key={to} to={to} end={to === '/'} className="side-link" onClick={() => setOpen(false)}>
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={to === '/'}
+                    className="side-link"
+                    onMouseEnter={() => prefetchRoute(to)}
+                    onFocus={() => prefetchRoute(to)}
+                    onTouchStart={() => prefetchRoute(to)}
+                    onClick={() => setOpen(false)}
+                  >
                     <span className="side-ico" aria-hidden="true">
                       <Icon size={17} />
                     </span>
@@ -160,11 +276,17 @@ export function Layout({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="side-foot">
-            <NavLink to="/configuracoes" className="side-link" onClick={() => setOpen(false)}>
+            <NavLink
+              to="/configuracoes"
+              className="side-link"
+              onMouseEnter={() => prefetchRoute('/configuracoes')}
+              onFocus={() => prefetchRoute('/configuracoes')}
+              onClick={() => setOpen(false)}
+            >
               <Settings size={18} aria-hidden="true" />
               Configurações
             </NavLink>
-            <button type="button" className="side-link" onClick={toggle}>
+            <button type="button" className="side-link" onClick={handleThemeToggle}>
               {theme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
               {theme === 'dark' ? 'Tema claro' : 'Tema escuro'}
             </button>
@@ -177,15 +299,49 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
         </aside>
 
-        <main className="content">
+        <main id="main-content" className="content">
           {/* A chave remonta o miolo a cada tela: a entrada (.route) só anima na troca de página. */}
           <div className="container route" key={pathname}>
             {children}
           </div>
         </main>
 
+        {/* Barra inferior fixa no celular (thumb-zone) para navegação em 1 toque sem abrir a gaveta. */}
+        <nav className="bottom-nav" aria-label="Acesso rápido">
+          {MOBILE_DOCK.map(({ to, label, Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
+              className="bottom-nav-link"
+              onTouchStart={() => prefetchRoute(to)}
+              onMouseEnter={() => prefetchRoute(to)}
+            >
+              <Icon size={20} aria-hidden="true" />
+              <span>{label}</span>
+            </NavLink>
+          ))}
+          <button
+            type="button"
+            className="bottom-nav-link"
+            aria-label="Mais telas"
+            aria-expanded={open}
+            aria-controls="sidebar"
+            onClick={() => setOpen(true)}
+          >
+            <Menu size={20} aria-hidden="true" />
+            <span>Mais</span>
+          </button>
+        </nav>
+
         <ComposeFab />
-        <ComposePanel />
+        <ComposePanelSlot />
+        <CommandPaletteTrigger
+          paletteOpen={paletteOpen}
+          setPaletteOpen={setPaletteOpen}
+          theme={theme}
+          onToggleTheme={handleThemeToggle}
+        />
       </div>
     </ComposeProvider>
   )

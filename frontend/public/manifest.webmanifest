@@ -1,0 +1,21 @@
+{
+  "name": "FinAssist — Painel Pessoal de Finanças",
+  "short_name": "FinAssist",
+  "description": "Painel pessoal de finanças com Open Finance, faturas de cartão, orçamento, metas, projeção e investimentos.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4f3f8",
+  "theme_color": "#6c2ecf",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

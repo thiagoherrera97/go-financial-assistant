@@ -128,7 +128,6 @@
     --cat-bills: #3bb3c2;
     --cat-education: #9ab85a;
     --cat-people: #cc6bb8;
-  --cat-selfcare: #d4a5a5;
     --cat-selfcare: #d4a5a5;
     --meter-track: #2c2340;
     --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23c6c1d1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
@@ -187,6 +186,7 @@
 /* Base */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+a, button, input, select, textarea, summary { touch-action: manipulation; }
 body {
   margin: 0;
   background: var(--page);
@@ -726,6 +726,92 @@ table.tx td { vertical-align: top; }
 @keyframes compose-pulse { 50% { opacity: 0.35; } }
 @media (max-width: 640px) {
   .compose { right: 0; bottom: 0; left: 0; width: 100%; height: min(78dvh, 620px); border-radius: var(--r-lg) var(--r-lg) 0 0; }
-  .compose-fab { right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); }
-  .content { padding-bottom: 104px; }
+  .compose-fab { right: 16px; bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .content { padding-bottom: calc(148px + env(safe-area-inset-bottom)); }
 }
+
+/* Acessibilidade: pular direto para o conteúdo principal via teclado */
+.skip-link {
+  position: fixed; left: 12px; top: -60px; z-index: 100;
+  padding: 10px 16px; border-radius: 999px;
+  background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none;
+  box-shadow: var(--shadow-md); transition: top 0.15s ease;
+}
+.skip-link:focus { top: 12px; outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Botão de busca rápida na sidebar (⌘K) */
+.side-search {
+  all: unset; box-sizing: border-box; cursor: pointer;
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 0 12px;
+  margin-bottom: 10px; border-radius: 12px; background: var(--surface-2); color: var(--text-muted);
+  font-size: 0.875rem; font-weight: 500; transition: background-color 0.15s ease, color 0.15s ease;
+}
+.side-search:hover { background: var(--surface-3); color: var(--text-primary); }
+.side-search:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.side-search kbd {
+  margin-left: auto; padding: 2px 6px; border-radius: 6px; background: var(--surface);
+  border: 1px solid var(--border); font-family: inherit; font-size: 0.75rem; color: var(--text-secondary);
+}
+
+/* Command Palette (⌘K) */
+.cmd-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(14, 8, 28, 0.36); backdrop-filter: blur(2px); }
+.cmd-dialog {
+  position: fixed; top: min(14vh, 110px); left: 50%; transform: translateX(-50%); z-index: 61;
+  width: min(520px, calc(100vw - 28px)); max-height: min(68dvh, 480px);
+  display: flex; flex-direction: column; background: var(--surface); border-radius: var(--r-lg);
+  border: 1px solid var(--border); box-shadow: var(--shadow-md); overflow: hidden;
+  animation: route-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cmd-input-row { display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--border); }
+.cmd-search-ico { color: var(--text-muted); flex: none; }
+.cmd-input {
+  flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text-primary);
+  font: inherit; font-size: 1rem; outline: none;
+}
+.cmd-list { list-style: none; margin: 0; padding: 8px; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 2px; }
+.cmd-item {
+  all: unset; box-sizing: border-box; cursor: pointer; width: 100%;
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px;
+  color: var(--text-primary); font-size: 0.9375rem;
+}
+.cmd-item.is-active, .cmd-item:hover { background: var(--accent-soft); color: var(--accent-ink); }
+.cmd-item-ico { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--surface-2); flex: none; }
+.cmd-item.is-active .cmd-item-ico { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.cmd-item-label { font-weight: 500; }
+.cmd-item-hint { margin-left: auto; font-size: 0.75rem; color: var(--text-muted); }
+.cmd-empty { padding: 20px 12px; text-align: center; color: var(--text-muted); font-size: 0.9375rem; }
+
+/* Barra inferior fixa no celular (thumb-zone) */
+.bottom-nav { display: none; }
+@media (max-width: 899px) {
+  .bottom-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 35;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+  }
+  .bottom-nav-link {
+    all: unset; box-sizing: border-box; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    min-height: 48px; border-radius: 12px; color: var(--text-muted);
+    font-size: 0.6875rem; font-weight: 500; text-decoration: none;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+  .bottom-nav-link.active { color: var(--accent-ink); background: var(--accent-soft); font-weight: 650; }
+  .bottom-nav-link:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .compose-fab { bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .content { padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
+}
+
+/* Skeletons sem CLS durante carregamento sob demanda */
+.route-fallback { display: grid; gap: 16px; }
+.skel-title { width: 180px; height: 32px; border-radius: 10px; }
+.skel-hero { height: 220px; border-radius: var(--r-xl); }
+.skel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.skel-card { height: 180px; border-radius: var(--r-lg); }
+.skel-chart { height: 300px; border-radius: var(--r-md); }
+
+/* Renderização preguiçosa de tabelas extensas para manter 60fps em celulares fracos */
+table.data tbody tr { content-visibility: auto; contain-intrinsic-size: auto 48px; }

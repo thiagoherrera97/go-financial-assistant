@@ -46,6 +46,13 @@
 .bal-legend { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 0; padding: 0; list-style: none; }
 .bal-legend li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.9375rem; }
 .bal-legend strong { font-weight: 600; }
+.bal-quick-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--grid); }
+.bal-hero-body > .bal-quick-actions:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.bal-quick-btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-size: 0.875rem; min-height: 36px; padding: 0 14px; }
+@media (max-width: 520px) {
+  .bal-quick-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bal-quick-btn { justify-content: center; }
+}
 .bal-salary { margin-top: 16px; background: var(--surface); border: 1px solid var(--card-border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); padding: 20px; }
 .bal-salary-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
 .bal-salary-head h2 { font-size: 1.0625rem; font-weight: 650; letter-spacing: -0.01em; margin: 0; }
