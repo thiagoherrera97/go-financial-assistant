@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { isSetupRequired } from '../../shared/api/request'
+import { Capi } from '../../shared/components/Capi'
 import { login, loginCode, useMe } from './api'
 import { loginErrorMessage } from './lib/login'
 
@@ -68,11 +69,15 @@ export default function Login() {
 
   return (
     <div className="login">
-      <form className="card" onSubmit={handleSubmit}>
-        <h1 className="brand login-brand">
-          <span className="brand-mark" aria-hidden="true">F</span>
-          FinAssist
-        </h1>
+      <form className="card login-card" onSubmit={handleSubmit}>
+        <div className="login-hero">
+          <Capi mood={message ? 'worried' : 'happy'} size={84} />
+          <h1 className="brand login-brand">
+            <span className="brand-mark" aria-hidden="true">F</span>
+            FinAssist
+          </h1>
+          <p className="login-tagline">Seu dinheiro em paz, sem planilha.</p>
+        </div>
         {step === 'password' ? (
           <label>
             Senha

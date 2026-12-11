@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergeBreakdowns } from './compare'
+import { mergeBreakdowns, summarizeComparison } from './compare'
 
 const item = (key: string, total: number) => ({ key, label: key.toLowerCase(), total })
 
@@ -21,5 +21,19 @@ describe('mergeBreakdowns', () => {
   it('aceita listas vazias', () => {
     expect(mergeBreakdowns([], [])).toEqual([])
     expect(mergeBreakdowns([item('A', 1)], [])).toHaveLength(1)
+  })
+})
+
+describe('summarizeComparison', () => {
+  it('identifica totais, maior alta e maior queda', () => {
+    const rows = mergeBreakdowns(
+      [item('FOOD', 900), item('SHOPPING', 150), item('HEALTH', 200)],
+      [item('FOOD', 500), item('SHOPPING', 600), item('HEALTH', 200)],
+    )
+    const s = summarizeComparison(rows)
+    expect(s.currentTotal).toBe(1250)
+    expect(s.previousTotal).toBe(1300)
+    expect(s.biggestRise).toMatchObject({ key: 'FOOD', diff: 400 })
+    expect(s.biggestDrop).toMatchObject({ key: 'SHOPPING', diff: -450 })
   })
 })

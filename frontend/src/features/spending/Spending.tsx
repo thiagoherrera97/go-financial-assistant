@@ -6,6 +6,7 @@ import { formatMonthTitle } from '../../shared/lib/format'
 import { useMonth } from '../../shared/lib/useMonth'
 import { useBreakdown } from '../../shared/api/totals'
 import type { BreakdownBy } from '../../shared/api/totals'
+import { CategoryDonut } from './components/CategoryDonut'
 import { EssentialSplit } from './components/EssentialSplit'
 
 const SECTIONS: { by: BreakdownBy; title: string }[] = [
@@ -46,12 +47,15 @@ function Section({ month, by, title }: { month: string; by: BreakdownBy; title: 
       </h2>
       <QueryState query={query}>
         {(items) => (
-          <RankedBars
-            items={items}
-            stale={query.isPlaceholderData}
-            categories={by === 'category'}
-            linkFor={(item) => `/transacoes?mes=${month}&tipo=EXPENSE&${param}=${encodeURIComponent(item.key)}&vista=lista`}
-          />
+          <>
+            {by === 'category' && <CategoryDonut items={items} month={month} stale={query.isPlaceholderData} />}
+            <RankedBars
+              items={items}
+              stale={query.isPlaceholderData}
+              categories={by === 'category'}
+              linkFor={(item) => `/transacoes?mes=${month}&tipo=EXPENSE&${param}=${encodeURIComponent(item.key)}&vista=lista`}
+            />
+          </>
         )}
       </QueryState>
     </section>

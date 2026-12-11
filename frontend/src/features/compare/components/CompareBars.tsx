@@ -1,3 +1,6 @@
+import { ChevronRight } from 'lucide-react'
+import { Link } from 'react-router'
+import { CategoryChip } from '../../../shared/components/CategoryChip'
 import type { CompareRow } from '../lib/compare'
 import { deltaPercent, formatBRL, formatMonthShort, formatPercent } from '../../../shared/lib/format'
 
@@ -8,7 +11,7 @@ interface Props {
   stale: boolean
 }
 
-/** Duas barras por grupo: o mês atual na cor de destaque e o anterior em cinza (ênfase, não duas categorias). */
+/** Duas barras por grupo: o mês atual na cor de destaque e o anterior em cinza; tocar abre os lançamentos da categoria. */
 export function CompareBars({ rows, month, previousMonth, stale }: Props) {
   if (rows.length === 0) return <p className="state">Sem despesas nos dois meses.</p>
   const max = Math.max(...rows.flatMap((r) => [r.current, r.previous]))
@@ -28,12 +31,21 @@ export function CompareBars({ rows, month, previousMonth, stale }: Props) {
       <ul className={`bars chart-body ${stale ? 'is-stale' : ''}`}>
         {rows.map((r) => (
           <li key={r.key}>
-            <div className="bar-head">
-              <span className="bar-label">{r.label}</span>
-              <Change current={r.current} previous={r.previous} />
-            </div>
-            <Bar value={r.current} max={max} color="var(--series-1)" />
-            <Bar value={r.previous} max={max} color="var(--series-prev)" />
+            <Link
+              to={`/transacoes?mes=${month}&tipo=EXPENSE&categoria=${encodeURIComponent(r.key)}&vista=lista`}
+              className="bar-link"
+            >
+              <div className="bar-head">
+                <span className="bar-label">
+                  <CategoryChip category={r.key} size={14} />
+                  {r.label}
+                  <ChevronRight size={14} className="bar-chevron" aria-hidden="true" />
+                </span>
+                <Change current={r.current} previous={r.previous} />
+              </div>
+              <Bar value={r.current} max={max} color="var(--series-1)" />
+              <Bar value={r.previous} max={max} color="var(--series-prev)" />
+            </Link>
           </li>
         ))}
       </ul>
