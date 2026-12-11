@@ -1,5 +1,6 @@
 import { formatBRL } from '../../../shared/lib/format'
-import type { BillOrigin, BillState, CardBill, CardWithBills } from '../api'
+import { installmentOf } from '../../../shared/lib/labels'
+import type { BillLine, BillOrigin, BillState, CardBill, CardWithBills } from '../api'
 
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
@@ -91,4 +92,89 @@ export function billCheck(b: CardBill, first = false): Check {
     title: `Os lançamentos passam ${formatBRL(-b.difference)} do banco`,
     detail: `O banco cobrou ${formatBRL(b.bankTotal)}, mas os lançamentos do app somam ${formatBRL(b.known)}. Pode ser compra repetida, estorno que não chegou ou parcela prevista que o banco não cobrou.`,
   }
+}
+
+export type BillLineFilter = 'all' | 'installment' | 'single' | 'refund' | 'forecast'
+
+export interface BillCategoryMix {
+  key: string
+  label: string
+  total: number
+  share: number
+}
+
+export interface BillLinesSummary {
+  installmentTotal: number
+  installmentCount: number
+  singleTotal: number
+  singleCount: number
+  refundTotal: number
+  refundCount: number
+  forecastCount: number
+  categories: BillCategoryMix[]
+}
+
+export function isInstallmentLine(line: BillLine): boolean {
+  return line.installmentNumber != null || installmentOf(line.description) !== null
+}
+
+/** Resume a composição da fatura: parceladas vs. à vista, estornos, previstas e distribuição por categoria. */
+export function summarizeBillLines(lines: BillLine[]): BillLinesSummary {
+  let installmentTotal = 0
+  let installmentCount = 0
+  let singleTotal = 0
+  let singleCount = 0
+  let refundTotal = 0
+  let refundCount = 0
+  let forecastCount = 0
+  const byCat = new Map<string, { label: string; total: number }>()
+
+  for (const l of lines) {
+    if (l.origin === 'FORECAST') forecastCount++
+    if (l.amount < -0.004) {
+      refundTotal += Math.abs(l.amount)
+      refundCount++
+      continue
+    }
+    if (l.origin === 'GAP') continue
+    if (isInstallmentLine(l)) {
+      installmentTotal += l.amount
+      installmentCount++
+    } else {
+      singleTotal += l.amount
+      singleCount++
+    }
+    const prev = byCat.get(l.category)
+    if (prev) prev.total += l.amount
+    else byCat.set(l.category, { label: l.categoryLabel || l.category, total: l.amount })
+  }
+
+  const positiveTotal = [...byCat.values()].reduce((s, c) => s + c.total, 0)
+  const categories = [...byCat.entries()]
+    .map(([key, v]) => ({ key, label: v.label, total: v.total, share: positiveTotal > 0 ? v.total / positiveTotal : 0 }))
+    .sort((a, b) => b.total - a.total)
+
+  return { installmentTotal, installmentCount, singleTotal, singleCount, refundTotal, refundCount, forecastCount, categories }
+}
+
+/** Filtra os lançamentos da fatura por tipo, categoria selecionada na barra de mix e busca textual. */
+export function filterBillLines(
+  lines: BillLine[],
+  filter: BillLineFilter,
+  query: string,
+  category: string | null,
+): BillLine[] {
+  const q = query.trim().toLowerCase()
+  return lines.filter((l) => {
+    if (filter === 'installment' && (!isInstallmentLine(l) || l.amount < 0)) return false
+    if (filter === 'single' && (isInstallmentLine(l) || l.amount < 0 || l.origin === 'GAP')) return false
+    if (filter === 'refund' && l.amount >= 0) return false
+    if (filter === 'forecast' && l.origin !== 'FORECAST') return false
+    if (category && l.category !== category) return false
+    if (q) {
+      const hay = `${l.note} ${l.description} ${l.categoryLabel}`.toLowerCase()
+      if (!hay.includes(q)) return false
+    }
+    return true
+  })
 }

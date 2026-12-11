@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { billCheck, billMonth, pickBill, pickDefaultCard } from './bills'
-import type { CardBill, CardWithBills } from '../api'
+import { billCheck, billMonth, filterBillLines, pickBill, pickDefaultCard, summarizeBillLines } from './bills'
+import type { BillLine, CardBill, CardWithBills } from '../api'
 
 const bill = (due: string, over: Partial<CardBill> = {}): CardBill => ({
   due, state: 'CLOSED', bankTotal: 100, detailed: 100, forecast: 0, gap: 0, known: 100, difference: 0, total: 100, count: 3, ...over,
@@ -39,5 +39,32 @@ describe('faturas do cartão', () => {
     expect(billCheck(bill('2026-11-10', { bankTotal: 100, known: 130, difference: -30 })).title).toContain('passam')
     expect(billCheck(bill('2026-12-10', { state: 'OPEN', bankTotal: null })).tone).toBe('neutral')
     expect(billCheck(bill('2026-10-10', { bankTotal: 3054.94, known: 216.7, difference: 2838.24 }), true).tone).toBe('neutral')
+  })
+
+  it('resume e filtra parceladas, à vista, estornos e busca na fatura', () => {
+    const line = (over: Partial<BillLine>): BillLine => ({
+      id: '1', date: '2026-12-01', description: 'Mercado', category: 'MARKET', categoryLabel: 'Mercado',
+      amount: 100, origin: 'BANK', pending: false, note: '', ...over,
+    })
+    const lines: BillLine[] = [
+      line({ id: 'a', description: 'Notebook 2/6', category: 'SHOPPING', categoryLabel: 'Compras', amount: 500, installmentNumber: 2 }),
+      line({ id: 'b', description: 'Restaurante', category: 'FOOD', categoryLabel: 'Alimentação', amount: 200 }),
+      line({ id: 'c', description: 'Estorno loja', category: 'SHOPPING', categoryLabel: 'Compras', amount: -50 }),
+      line({ id: 'd', description: 'Celular 3/10', category: 'SHOPPING', categoryLabel: 'Compras', amount: 300, origin: 'FORECAST', installmentNumber: 3 }),
+    ]
+    const s = summarizeBillLines(lines)
+    expect(s.installmentCount).toBe(2)
+    expect(s.installmentTotal).toBe(800)
+    expect(s.singleCount).toBe(1)
+    expect(s.singleTotal).toBe(200)
+    expect(s.refundCount).toBe(1)
+    expect(s.forecastCount).toBe(1)
+    expect(s.categories[0]).toMatchObject({ key: 'SHOPPING', total: 800 })
+
+    expect(filterBillLines(lines, 'installment', '', null).map((l) => l.id)).toEqual(['a', 'd'])
+    expect(filterBillLines(lines, 'single', '', null).map((l) => l.id)).toEqual(['b'])
+    expect(filterBillLines(lines, 'refund', '', null).map((l) => l.id)).toEqual(['c'])
+    expect(filterBillLines(lines, 'all', 'rest', null).map((l) => l.id)).toEqual(['b'])
+    expect(filterBillLines(lines, 'all', '', 'FOOD').map((l) => l.id)).toEqual(['b'])
   })
 })
