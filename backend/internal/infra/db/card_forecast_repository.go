@@ -65,14 +65,14 @@ func (r *LedgerRepo) SaveCardBills(ctx context.Context, accountID uuid.UUID, bil
 
 // RebuildCardForecasts refaz os lançamentos que o app cria nos cartões, numa transação:
 //   - parcelas previstas: as parcelas seguintes das compras parceladas que ainda não chegaram do banco, até a fatura
-//     de daqui a domain.CardForecastMonthsAhead meses (domain.ForecastCardInstallments);
+//     de daqui a domain.CardInstallmentMonthsAhead meses (domain.ForecastCardInstallments);
 //   - ajuste da fatura: para cada fatura fechada informada pelo banco, o que ela cobrou além do que o app conhece
 //     (reais + previstas) vira um lançamento "não detalhado no Open Finance".
 //
 // Tudo o que o app criou antes é apagado e recriado; o que veio do banco não é tocado.
 //
 // fixed são as contas fixas do cartão (planning.CardFixedBills) e real as cobranças reais delas: cada uma é prevista nas
-// faturas futuras até o horizonte do cartão (domain.ForecastFixedBills), com external_id "finassist:fixed:...".
+// faturas futuras até domain.CardForecastMonthsAhead meses (domain.ForecastFixedBills), com external_id "finassist:fixed:...".
 func (r *LedgerRepo) RebuildCardForecasts(ctx context.Context, closeDaysBefore int, today time.Time, fixed []domain.FixedCardBill, real []domain.CardCharge) (forecasts, adjustments int, err error) {
 	tx, err := r.db.Pool.Begin(ctx)
 	if err != nil {
@@ -100,7 +100,7 @@ func (r *LedgerRepo) RebuildCardForecasts(ctx context.Context, closeDaysBefore i
 		return 0, 0, fmt.Errorf("erro ao apagar previsões antigas: %w", err)
 	}
 
-	dueDay, closeDays, horizon, err := cardHorizons(ctx, tx, closeDaysBefore, today)
+	dueDay, closeDays, fixedHorizon, installmentHorizon, err := cardHorizons(ctx, tx, closeDaysBefore, today)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -109,7 +109,7 @@ func (r *LedgerRepo) RebuildCardForecasts(ctx context.Context, closeDaysBefore i
 	if err != nil {
 		return 0, 0, err
 	}
-	for _, f := range domain.ForecastCardInstallments(known, dueDay, horizon) {
+	for _, f := range domain.ForecastCardInstallments(known, dueDay, installmentHorizon) {
 		desc := f.Description()
 		raw := "[previsto pelo FinAssist: a parcela ainda não chegou do banco]"
 		if err := insertSynthetic(ctx, tx, desc, f.Category, f.Amount, domain.PaymentStatusPending, raw, f.BillDue, f.AccountID, forecastPrefix+f.Key); err != nil {
@@ -117,7 +117,7 @@ func (r *LedgerRepo) RebuildCardForecasts(ctx context.Context, closeDaysBefore i
 		}
 		forecasts++
 	}
-	for _, f := range domain.ForecastFixedBills(fixed, real, dueDay, closeDays, horizon, today) {
+	for _, f := range domain.ForecastFixedBills(fixed, real, dueDay, closeDays, fixedHorizon, today) {
 		raw := "[previsto pelo FinAssist: conta fixa que ainda não chegou do banco]"
 		if err := insertSyntheticOn(ctx, tx, f.Label, domain.Category(f.Category), f.Amount, domain.PaymentStatusPending, raw, f.Date, f.BillDue, f.AccountID, f.ExternalID()); err != nil {
 			return 0, 0, err
@@ -159,10 +159,11 @@ func (r *LedgerRepo) RebuildCardForecasts(ctx context.Context, closeDaysBefore i
 	return forecasts, adjustments, nil
 }
 
-// cardHorizons dá, por cartão com vencimento conhecido, o dia do vencimento e até onde prever: a fatura que vence daqui a
-// domain.CardForecastMonthsAhead meses, para dar para planejar. Cartão parado (sem lançamento real na fatura aberta nem
-// na última fechada) não ganha parcela prevista.
-func cardHorizons(ctx context.Context, tx pgx.Tx, closeDaysBefore int, today time.Time) (dueDay, closeDays map[uuid.UUID]int, horizon map[uuid.UUID]time.Time, err error) {
+// cardHorizons dá, por cartão com vencimento conhecido, o dia do vencimento e os horizontes de previsão:
+// domain.CardForecastMonthsAhead meses para contas fixas e domain.CardInstallmentMonthsAhead meses para parcelas, para
+// refletir todas as parcelas restantes sem cortar o fim das compras mais longas. Cartão parado (sem lançamento real na
+// fatura aberta nem na última fechada) não ganha parcela prevista.
+func cardHorizons(ctx context.Context, tx pgx.Tx, closeDaysBefore int, today time.Time) (dueDay, closeDays map[uuid.UUID]int, fixedHorizon, installmentHorizon map[uuid.UUID]time.Time, err error) {
 	rows, err := tx.Query(ctx, `
 		SELECT a.id, EXTRACT(DAY FROM a.due_date)::int,
 		       CASE WHEN a.close_date IS NOT NULL AND a.close_date < a.due_date THEN (a.due_date - a.close_date) END,
@@ -170,17 +171,18 @@ func cardHorizons(ctx context.Context, tx pgx.Tx, closeDaysBefore int, today tim
 		FROM accounts a WHERE a.type = 'CREDIT' AND a.due_date IS NOT NULL
 	`)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("erro ao ler cartões: %w", err)
+		return nil, nil, nil, nil, fmt.Errorf("erro ao ler cartões: %w", err)
 	}
 	defer rows.Close()
-	dueDay, closeDays, horizon = map[uuid.UUID]int{}, map[uuid.UUID]int{}, map[uuid.UUID]time.Time{}
+	dueDay, closeDays = map[uuid.UUID]int{}, map[uuid.UUID]int{}
+	fixedHorizon, installmentHorizon = map[uuid.UUID]time.Time{}, map[uuid.UUID]time.Time{}
 	for rows.Next() {
 		var id uuid.UUID
 		var day int
 		var bankClose *int
 		var lastReal *time.Time
 		if err := rows.Scan(&id, &day, &bankClose, &lastReal); err != nil {
-			return nil, nil, nil, fmt.Errorf("erro ao ler cartão: %w", err)
+			return nil, nil, nil, nil, fmt.Errorf("erro ao ler cartão: %w", err)
 		}
 		days := closeDaysBefore
 		if bankClose != nil && *bankClose > 0 && *bankClose < 28 {
@@ -193,9 +195,11 @@ func cardHorizons(ctx context.Context, tx pgx.Tx, closeDaysBefore int, today tim
 		if domain.MonthsBetween(*lastReal, open) > 1 {
 			continue // nada real desde antes da última fatura fechada: o cartão parou
 		}
-		dueDay[id], closeDays[id], horizon[id] = day, days, domain.CardForecastHorizon(today, day)
+		dueDay[id], closeDays[id] = day, days
+		fixedHorizon[id] = domain.CardForecastHorizon(today, day)
+		installmentHorizon[id] = domain.CardInstallmentHorizon(today, day)
 	}
-	return dueDay, closeDays, horizon, rows.Err()
+	return dueDay, closeDays, fixedHorizon, installmentHorizon, rows.Err()
 }
 
 // displacedDays: parcela com fatura mais de 70 dias depois do dia em que o banco a datou está deslocada (o normal é o

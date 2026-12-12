@@ -50,21 +50,35 @@ func monthIndex(t time.Time) int { return t.Year()*12 + int(t.Month()) - 1 }
 // MonthsBetween é quantos meses de calendário vão de a até b (negativo se b vem antes).
 func MonthsBetween(a, b time.Time) int { return monthIndex(b) - monthIndex(a) }
 
-// CardForecastMonthsAhead é até quantos meses à frente de hoje as parcelas de cartão são previstas.
+// CardForecastMonthsAhead é até quantos meses à frente de hoje as contas fixas do cartão são previstas.
 const CardForecastMonthsAhead = 3
 
-// CardForecastHorizon é a última fatura com parcelas previstas: a que vence CardForecastMonthsAhead meses depois do mês
-// de today.
+// CardInstallmentMonthsAhead é até quantos meses à frente de hoje as compras parceladas do cartão são previstas.
+const CardInstallmentMonthsAhead = 24
+
+// CardForecastHorizon é a última fatura prevista para contas fixas do cartão: a que vence CardForecastMonthsAhead meses
+// depois do mês de today.
 func CardForecastHorizon(today time.Time, dueDay int) time.Time {
-	return cardDueIn(time.Date(today.Year(), today.Month()+CardForecastMonthsAhead, 1, 0, 0, 0, 0, time.UTC), dueDay)
+	return forecastHorizon(today, dueDay, CardForecastMonthsAhead)
+}
+
+// CardInstallmentHorizon é a última fatura com parcelas previstas: a que vence CardInstallmentMonthsAhead meses depois
+// do mês de today.
+func CardInstallmentHorizon(today time.Time, dueDay int) time.Time {
+	return forecastHorizon(today, dueDay, CardInstallmentMonthsAhead)
+}
+
+func forecastHorizon(today time.Time, dueDay, monthsAhead int) time.Time {
+	return cardDueIn(time.Date(today.Year(), today.Month()+time.Month(monthsAhead), 1, 0, 0, 0, 0, time.UTC), dueDay)
 }
 
 // ForecastCardInstallments prevê as parcelas que faltam chegar do banco. Cada compra parcelada é reconhecida pela conta,
 // descrição, número de parcelas, valor e mês em que começou (fatura menos a parcela, que é constante na mesma compra);
-// compras iguais no mesmo mês contam como cópias. O banco entrega as parcelas com atraso, então só se prevê depois da
-// última fatura em que chegou alguma parcela daquele cartão, e só para as compras que tinham parcela nela (as que pararam
-// antes terminaram ou mudaram de nome no banco). Parcela deslocada (Displaced) não conta para isso. A partir da maior parcela conhecida, prevê as seguintes, uma por fatura,
-// até a fatura horizon[conta] (inclusive). dueDay é o dia do vencimento de cada cartão.
+// compras iguais no mesmo mês contam como cópias. O banco entrega as parcelas em lote com atraso, então a última fatura
+// entregue é medida pelas parcelas em continuação (Number >= 2): compras novas (1/N) numa fatura aberta ainda sem lote
+// de parcelas não escondem as parcelas em andamento da última fatura fechada. Parcela deslocada (Displaced) não conta
+// para isso. A partir da maior parcela conhecida, prevê as seguintes, uma por fatura, até a fatura horizon[conta] (inclusive).
+// dueDay é o dia do vencimento de cada cartão.
 func ForecastCardInstallments(known []CardInstallment, dueDay map[uuid.UUID]int, horizon map[uuid.UUID]time.Time) []ForecastInstallment {
 	type chainKey struct {
 		account uuid.UUID
@@ -98,17 +112,31 @@ func ForecastCardInstallments(known []CardInstallment, dueDay map[uuid.UUID]int,
 		}
 	}
 
-	lastKnown := map[uuid.UUID]time.Time{}
+	lastBatch := map[uuid.UUID]time.Time{}
+	lastAny := map[uuid.UUID]time.Time{}
 	for _, k := range known {
-		if !k.Displaced && k.BillDue.After(lastKnown[k.AccountID]) {
-			lastKnown[k.AccountID] = k.BillDue
+		if k.Displaced {
+			continue
+		}
+		if k.Number >= 2 && k.BillDue.After(lastBatch[k.AccountID]) {
+			lastBatch[k.AccountID] = k.BillDue
+		}
+		if k.BillDue.After(lastAny[k.AccountID]) {
+			lastAny[k.AccountID] = k.BillDue
 		}
 	}
 
 	var out []ForecastInstallment
 	for _, key := range order {
 		c := chains[key]
-		if monthIndex(c.bill) != monthIndex(lastKnown[key.account]) {
+		if c.bill.IsZero() {
+			continue
+		}
+		if batch := lastBatch[key.account]; !batch.IsZero() {
+			if monthIndex(c.bill) < monthIndex(batch) {
+				continue
+			}
+		} else if monthIndex(c.bill) < monthIndex(lastAny[key.account])-1 {
 			continue
 		}
 		day, ok := dueDay[key.account]

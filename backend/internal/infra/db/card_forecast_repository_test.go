@@ -40,13 +40,13 @@ func TestRebuildCardForecasts(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Hoje 20/11: prevê até a fatura de 10/02 (3 meses à frente): 4/10 (nov), 5/10 (dez), 6/10 (jan) e 7/10 (fev).
+	// Hoje 20/11: prevê até a fatura de 10/05 (fim da compra, dentro de 24 meses): 4/10 (nov) a 10/10 (mai).
 	f, adj, err := repo.RebuildCardForecasts(ctx, 6, day("2026-11-20"), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f != 4 || adj != 1 {
-		t.Fatalf("esperava 4 previstas e 1 ajuste, got %d e %d", f, adj)
+	if f != 7 || adj != 1 {
+		t.Fatalf("esperava 7 previstas e 1 ajuste, got %d e %d", f, adj)
 	}
 
 	type row struct {
@@ -74,8 +74,8 @@ func TestRebuildCardForecasts(t *testing.T) {
 		return out
 	}
 	got := read()
-	if len(got) != 5 {
-		t.Fatalf("esperava 5 lançamentos do app, got %+v", got)
+	if len(got) != 8 {
+		t.Fatalf("esperava 8 lançamentos do app, got %+v", got)
 	}
 	// Novembro: mercado 100 + VIVARA 4/10 prevista 669 = 769; o banco cobrou 1000 → ajuste de 231.
 	if got[0].desc != "Fatura SANTANDER TESTE 10/11 · não detalhado no Open Finance" || got[0].amount != 231 || got[0].status != "PAID" {
@@ -87,8 +87,8 @@ func TestRebuildCardForecasts(t *testing.T) {
 	if got[2].desc != "fc-teste VIVARA (5/10)" || !got[2].bill.Equal(day("2026-12-10")) {
 		t.Errorf("prevista de dezembro inesperada: %+v", got[2])
 	}
-	if got[4].desc != "fc-teste VIVARA (7/10)" || !got[4].bill.Equal(day("2027-02-10")) {
-		t.Errorf("prevista de fevereiro inesperada: %+v", got[4])
+	if got[7].desc != "fc-teste VIVARA (10/10)" || !got[7].bill.Equal(day("2027-05-10")) {
+		t.Errorf("última prevista inesperada: %+v", got[7])
 	}
 
 	// A nota escrita num lançamento do app (ajuste da fatura ou parcela prevista) sobrevive ao refazer.
@@ -147,16 +147,16 @@ func TestRebuildCardForecasts(t *testing.T) {
 	if _, _, err := repo.SetClassification(ctx, fiveOf10, domain.Classification{Category: domain.CategoryFood, Essential: &yes}); err != nil {
 		t.Fatal(err)
 	}
-	if got := essentialOf("TRUE"); len(got) != 5 || !allTrue(got) {
-		t.Errorf("3/10 real e 4/10 a 7/10 previstas deveriam ficar essenciais: %v", got)
+	if got := essentialOf("TRUE"); len(got) != 8 || !allTrue(got) {
+		t.Errorf("3/10 real e 4/10 a 10/10 previstas deveriam ficar essenciais: %v", got)
 	}
 
 	// Refazer não duplica; quando a parcela real chega, a prevista some e o ajuste diminui.
 	if _, _, err := repo.RebuildCardForecasts(ctx, 6, day("2026-11-20"), nil, nil); err != nil {
 		t.Fatal(err)
 	}
-	if n := len(read()); n != 5 {
-		t.Errorf("refazer deveria manter 5, got %d", n)
+	if n := len(read()); n != 8 {
+		t.Errorf("refazer deveria manter 8, got %d", n)
 	}
 	if got := noteOf(`pay.external_id = 'finassist:bill:fc-bill-nov'`); got != "carro 8/12 + alianças 7/10" {
 		t.Errorf("nota do ajuste da fatura perdida ao refazer: %q", got)
@@ -164,7 +164,7 @@ func TestRebuildCardForecasts(t *testing.T) {
 	if got := noteOf(`p.description = 'fc-teste VIVARA (5/10)'`); got != "alianças 5/10" {
 		t.Errorf("nota da parcela prevista perdida ao refazer: %q", got)
 	}
-	if got := essentialOf("TRUE"); len(got) != 5 || !allTrue(got) {
+	if got := essentialOf("TRUE"); len(got) != 8 || !allTrue(got) {
 		t.Errorf("a classificação das parcelas previstas se perdeu ao refazer: %v", got)
 	}
 	cardExpense(t, repo, pg, card, "fc-t3", "fc-teste VIVARA (4/10)", 669, day("2026-11-15"))
@@ -179,8 +179,8 @@ func TestRebuildCardForecasts(t *testing.T) {
 		t.Errorf("a 4/10 real que chegou do banco deveria herdar o essencial: %v", got)
 	}
 	got = read()
-	if len(got) != 4 || got[0].amount != 200 || got[1].desc != "fc-teste VIVARA (5/10)" {
-		t.Errorf("com a 4/10 real, sobram 5/10 a 7/10 previstas e o ajuste cai para 200: %+v", got)
+	if len(got) != 7 || got[0].amount != 200 || got[1].desc != "fc-teste VIVARA (5/10)" {
+		t.Errorf("com a 4/10 real, sobram 5/10 a 10/10 previstas e o ajuste cai para 200: %+v", got)
 	}
 
 	// O mês de novembro soma exatamente o total do banco.

@@ -147,3 +147,62 @@ func TestForecastCardInstallments_DisplacedInstallment(t *testing.T) {
 		t.Errorf("Loja: esperava 3/5 a 5/5 previstas, got %d", loja)
 	}
 }
+
+func TestForecastCardInstallments_NewPurchaseInOpenBillKeepsContinuing(t *testing.T) {
+	acc := uuid.New()
+	known := []CardInstallment{
+		// Fatura fechada de dezembro tem as parcelas em continuação; agosto já parou.
+		{AccountID: acc, Base: "PAROU", Number: 2, Total: 10, Amount: 50, BillDue: d("2026-08-10")},
+		{AccountID: acc, Base: "VIVARA", Number: 4, Total: 10, Amount: 669, BillDue: d("2026-12-10")},
+		{AccountID: acc, Base: "VIVARA", Number: 4, Total: 10, Amount: 669, BillDue: d("2026-12-10")},
+		{AccountID: acc, Base: "Manual", Number: 3, Total: 6, Amount: 77.40, BillDue: d("2026-12-10")},
+		// Compra nova (1/3) na fatura aberta de janeiro não pode apagar as de dezembro.
+		{AccountID: acc, Base: "OLYM", Number: 1, Total: 3, Amount: 166.67, BillDue: d("2027-01-10")},
+	}
+	got := ForecastCardInstallments(known, map[uuid.UUID]int{acc: 10}, map[uuid.UUID]time.Time{acc: d("2027-06-10")})
+
+	count := map[string]int{}
+	for _, f := range got {
+		if f.Base == "PAROU" {
+			t.Errorf("compra antiga que parou antes de dezembro não deveria ser prevista: %+v", f)
+		}
+		count[f.Description()+"@"+f.BillDue.Format("2006-01-02")]++
+	}
+	for k := 5; k <= 10; k++ {
+		bill := fmt.Sprintf("2027-%02d-10", k-4)
+		key := fmt.Sprintf("VIVARA (%d/10)@%s", k, bill)
+		if count[key] != 2 {
+			t.Errorf("%s: esperava 2 cópias, got %d", key, count[key])
+		}
+	}
+	for k := 4; k <= 6; k++ {
+		bill := fmt.Sprintf("2027-%02d-10", k-3)
+		key := fmt.Sprintf("Manual (%d/6)@%s", k, bill)
+		if count[key] != 1 {
+			t.Errorf("%s: esperava 1, got %d", key, count[key])
+		}
+	}
+	for _, want := range []string{"OLYM (2/3)@2027-02-10", "OLYM (3/3)@2027-03-10"} {
+		if count[want] != 1 {
+			t.Errorf("%s: esperava 1, got %d", want, count[want])
+		}
+	}
+	if len(got) != 17 {
+		t.Errorf("esperava 17 parcelas previstas (12 VIVARA + 3 Manual + 2 OLYM), got %d: %v", len(got), count)
+	}
+
+	// Cartão só com compras 1/N (sem nenhuma >= 2 entregue ainda): mantém dezembro e janeiro, descarta agosto.
+	onlyFirst := []CardInstallment{
+		{AccountID: acc, Base: "ANTIGA", Number: 1, Total: 5, Amount: 10, BillDue: d("2026-08-10")},
+		{AccountID: acc, Base: "DEZ", Number: 1, Total: 3, Amount: 20, BillDue: d("2026-12-10")},
+		{AccountID: acc, Base: "JAN", Number: 1, Total: 2, Amount: 30, BillDue: d("2027-01-10")},
+	}
+	gotFirst := ForecastCardInstallments(onlyFirst, map[uuid.UUID]int{acc: 10}, map[uuid.UUID]time.Time{acc: d("2027-03-10")})
+	bases := map[string]int{}
+	for _, f := range gotFirst {
+		bases[f.Base]++
+	}
+	if bases["ANTIGA"] != 0 || bases["DEZ"] != 2 || bases["JAN"] != 1 || len(gotFirst) != 3 {
+		t.Errorf("cartão só com 1/N: esperava DEZ(2) e JAN(1), sem ANTIGA; got %v", gotFirst)
+	}
+}
