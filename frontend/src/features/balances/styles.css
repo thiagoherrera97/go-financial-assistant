@@ -250,6 +250,39 @@
   .bal-salary li { grid-template-columns: auto 1fr auto; }
   .bal-salary-when { grid-column: 2 / -1; grid-row: 2; font-size: 0.8125rem; }
 }
+/* Conferência rápida de salário embutida no card do Painel */
+.bal-salary-review {
+  margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--grid);
+  display: grid; gap: 10px;
+}
+.bal-salary-review-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bal-salary-review-head h3 { margin: 0; font-size: 0.9rem; font-weight: 650; color: var(--text-primary); }
+.bal-salary-review .bal-salary-review-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bal-salary-review .bal-salary-review-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 12px;
+  padding: 10px 12px; border-radius: var(--r-md);
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text-primary);
+}
+.bal-salary-review .bal-salary-review-row.is-decided { background: transparent; }
+.bal-salary-review .classify-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.bal-salary-review .salary-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.bal-salary-review .salary-row-amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bal-salary-review .transfer-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.bal-salary-review .transfer-actions select { max-width: 240px; }
+.bal-salary-review .badge.is-accent {
+  background: var(--accent-soft); color: var(--accent-ink); border-color: transparent; margin-left: 0;
+}
+.bal-salary-decided summary {
+  cursor: pointer; font-size: 0.8125rem; font-weight: 600; color: var(--text-secondary);
+  min-height: 32px; display: inline-flex; align-items: center;
+}
+.bal-salary-decided summary:hover { color: var(--text-primary); }
+.bal-salary-decided .bal-salary-review-list { margin-top: 8px; }
+@media (max-width: 640px) {
+  .bal-salary-review .bal-salary-review-row { grid-template-columns: 1fr; }
+  .bal-salary-review .transfer-actions { justify-content: flex-start; }
+  .bal-salary-review .transfer-actions select { max-width: none; width: 100%; }
+}
 .bal-reserved { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; font-size: 0.8125rem; color: var(--text-secondary); }
 .bal-reserved li { display: flex; justify-content: space-between; gap: 12px; }
 .bal-flag { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8125rem; font-weight: 600; }

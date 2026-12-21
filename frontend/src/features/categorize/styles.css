@@ -67,3 +67,26 @@
 .transfer-payment { display: inline-flex; gap: 6px; align-items: center; }
 .transfer-row .btn-small { margin-left: 0; }
 @media (max-width: 640px) { .classify-row.transfer-row { grid-template-columns: 1fr; } .transfer-actions { justify-content: flex-start; } }
+
+/* Conferir salário (topo de Classificar) */
+.salary-review-card {
+  display: grid; gap: 10px;
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--card-border));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, var(--surface)) 0%, var(--surface) 100%);
+}
+.salary-review-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.salary-review-head .chart-title { margin: 0; }
+.salary-review-card .tile-note { margin: 0; }
+.salary-review-card .badge.is-accent,
+.bal-salary-review .badge.is-accent {
+  background: var(--accent-soft); color: var(--accent-ink); border-color: transparent; margin-left: 0;
+}
+.salary-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.salary-row-amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.salary-review-details { margin-top: 4px; }
+.salary-review-details summary {
+  cursor: pointer; font-size: 0.875rem; font-weight: 600; color: var(--text-secondary);
+  min-height: 36px; display: inline-flex; align-items: center;
+}
+.salary-review-details summary:hover { color: var(--text-primary); }
+.salary-review-decided-list { margin-top: 8px; }

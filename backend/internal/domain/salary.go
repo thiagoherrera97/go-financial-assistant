@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -129,6 +130,47 @@ func salaryFits(amount, expected float64) bool {
 	return math.Abs(amount-expected) <= expected*SalaryAmountTolerance+0.005
 }
 
+var (
+	reThirteenth = regexp.MustCompile(`(?:\b13\s*[º°o]?\s*(?:salario|sal\b|parc|adiant)|decimo\s*terceiro|\b13[º°]\b)`)
+	rePLR        = regexp.MustCompile(`\bplr\b|participacao\s+nos?\s+lucros?`)
+	reVacation   = regexp.MustCompile(`\bferias\b`)
+	reOvertime   = regexp.MustCompile(`\bhoras?\s+extras?\b`)
+)
+
+// salaryExtraHint identifica, pela descrição do extrato, créditos que claramente são um extra (13º, PLR, férias, hora extra).
+// Serve para não confundir um 13º com uma parte do salário no casamento automático e para sugerir o tipo na conferência.
+func salaryExtraHint(label string) SalaryKind {
+	if label == "" {
+		return ""
+	}
+	s := normalizeSalaryLabel(label)
+	switch {
+	case reThirteenth.MatchString(s):
+		return SalaryKindThirteenth
+	case rePLR.MatchString(s):
+		return SalaryKindPLR
+	case reVacation.MatchString(s):
+		return SalaryKindVacation
+	case reOvertime.MatchString(s):
+		return SalaryKindOvertime
+	default:
+		return ""
+	}
+}
+
+func normalizeSalaryLabel(label string) string {
+	r := strings.NewReplacer(
+		"á", "a", "à", "a", "â", "a", "ã", "a",
+		"é", "e", "ê", "e",
+		"í", "i",
+		"ó", "o", "ô", "o", "õ", "o",
+		"ú", "u",
+		"ç", "c",
+		"-", " ", "/", " ", "_", " ",
+	)
+	return r.Replace(strings.ToLower(label))
+}
+
 // SalaryStatus é uma parte do salário em um mês: quando deve cair, quanto, e se já caiu.
 type SalaryStatus struct {
 	Day      int
@@ -189,7 +231,7 @@ func SalaryMonth(parts []SalaryPart, month time.Time, credits []SalaryCredit) (s
 				continue
 			}
 			for j, c := range credits {
-				if used[j] || byValue && !salaryFits(c.Amount, s.Amount) {
+				if used[j] || salaryExtraHint(c.Label) != "" || byValue && !salaryFits(c.Amount, s.Amount) {
 					continue
 				}
 				if dist := math.Abs(dayOf(c.Date).Sub(s.Expected).Hours() / 24); dist <= SalaryMatchDays {
@@ -220,7 +262,7 @@ func SalaryMonth(parts []SalaryPart, month time.Time, credits []SalaryCredit) (s
 		to := out[pending[len(pending)-1]].Expected.AddDate(0, 0, SalaryMatchDays)
 		for j, c := range credits {
 			d := dayOf(c.Date)
-			if used[j] || d.Before(from) || d.After(to) || !salaryFits(c.Amount, sum) {
+			if used[j] || salaryExtraHint(c.Label) != "" || d.Before(from) || d.After(to) || !salaryFits(c.Amount, sum) {
 				continue
 			}
 			for _, i := range pending {
@@ -230,6 +272,34 @@ func SalaryMonth(parts []SalaryPart, month time.Time, credits []SalaryCredit) (s
 		}
 	}
 	for _, p := range near(false) {
+		if out[p.part].Received == nil && !used[p.credit] {
+			give(p.part, p.credit, true)
+		}
+	}
+	// Parte adiantada ou atrasada no mesmo mês (ex.: 2ª parcela de dezembro paga dia 18): bate no valor e sem cara de extra.
+	type earlyPair struct {
+		part, credit int
+		dist, diff   float64
+	}
+	var early []earlyPair
+	for i, s := range out {
+		if s.Received != nil {
+			continue
+		}
+		for j, c := range credits {
+			if used[j] || !sameMonth(c.Date, key) || salaryExtraHint(c.Label) != "" || !salaryFits(c.Amount, s.Amount) {
+				continue
+			}
+			early = append(early, earlyPair{i, j, math.Abs(dayOf(c.Date).Sub(s.Expected).Hours() / 24), math.Abs(c.Amount - s.Amount)})
+		}
+	}
+	sort.SliceStable(early, func(a, b int) bool {
+		if early[a].dist != early[b].dist {
+			return early[a].dist < early[b].dist
+		}
+		return early[a].diff < early[b].diff
+	})
+	for _, p := range early {
 		if out[p.part].Received == nil && !used[p.credit] {
 			give(p.part, p.credit, true)
 		}
@@ -273,7 +343,7 @@ func SalaryReviews(parts []SalaryPart, month time.Time, credits []SalaryCredit) 
 	}
 	for _, c := range extras {
 		if c.Kind == "" {
-			out = append(out, SalaryReview{Credit: c, Month: key})
+			out = append(out, SalaryReview{Credit: c, Suggest: salaryExtraHint(c.Label), Month: key})
 		}
 	}
 	sort.SliceStable(out, func(a, b int) bool { return out[a].Credit.Date.Before(out[b].Credit.Date) })

@@ -22,12 +22,18 @@ describe('salaryOptions', () => {
     expect(labels[2]).toMatch(/^Parte do dia 15 \(R\$\s5\.200,00\)$/)
     expect(labels).toContain('PLR')
   })
+  it('oculta o valor das partes quando o modo privacidade está ativo', () => {
+    const labels = salaryOptions(item(), parts, true).map((o) => o.label)
+    expect(labels[2]).toBe('Parte do dia 15')
+    expect(labels[3]).toBe('Parte do dia 30')
+  })
 })
 
 describe('initialChoice', () => {
   it('parte do palpite do app', () => {
     expect(initialChoice(item())).toBe('MONTH:2026-12')
     expect(initialChoice(item({ suggest: 'PART', day: 30 }))).toBe('PART:30')
+    expect(initialChoice(item({ suggest: 'THIRTEENTH' }))).toBe('THIRTEENTH')
   })
   it('extra começa sem escolha: o app não sabe se é PLR ou hora extra', () => {
     expect(initialChoice(item({ suggest: '' }))).toBe('')

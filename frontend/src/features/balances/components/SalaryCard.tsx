@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { formatMonthLong } from '../../../shared/lib/format'
 import { salaryBonus, salaryPartText } from '../lib/salary'
 import { shortDay } from '../../../shared/lib/format'
+import { SalaryReview } from '../../../shared/components/SalaryReview'
 import { StaticMoney } from './Money'
 import type { Salary } from '../api'
 
@@ -32,6 +33,7 @@ export function SalaryCard({ salary, hidden }: { salary: Salary; hidden: boolean
             <span className="bal-salary-day">Dia {p.day}</span>
             <span className="bal-salary-when">
               {salaryPartText(p)}
+              {p.guessed && ' · a confirmar'}
               {salaryBonus(p) !== null && (
                 <>
                   {' · '}
@@ -50,7 +52,7 @@ export function SalaryCard({ salary, hidden }: { salary: Salary; hidden: boolean
             <span className="bal-salary-day">{e.kindLabel ?? 'Extra'}</span>
             <span className="bal-salary-when">
               caiu {shortDay(e.date)}
-              {e.kindLabel ? '' : ' · confira em Classificar: 13º, PLR, férias ou hora extra?'}
+              {e.kindLabel ? '' : ' · confira abaixo: 13º, PLR, férias ou hora extra?'}
             </span>
             <span className="bal-salary-amount">
               <StaticMoney value={e.amount} hidden={hidden} />
@@ -63,15 +65,11 @@ export function SalaryCard({ salary, hidden }: { salary: Salary; hidden: boolean
           Extras no mês: <strong><StaticMoney value={salary.extrasTotal} hidden={hidden} /></strong>
         </p>
       )}
+      <SalaryReview variant="card" hidden={hidden} />
       <div className="action-pills">
         <Link to={`/transacoes?mes=${salary.month}&tipo=INCOME&vista=lista`} className="action-pill">
           Ver entradas →
         </Link>
-        {salary.extras.some((e) => !e.kindLabel) && (
-          <Link to="/classificar" className="action-pill is-accent">
-            Conferir extras →
-          </Link>
-        )}
       </div>
     </section>
   )

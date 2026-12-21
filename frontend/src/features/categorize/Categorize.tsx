@@ -62,7 +62,9 @@ export default function Categorize() {
 
   return (
     <>
-      <h1 className="page-title">Classificar contas em &quot;Outros&quot;</h1>
+      <h1 className="page-title">Classificar</h1>
+      <SalaryReview />
+      <h2 className="chart-title section-gap">Contas em &quot;Outros&quot;</h2>
       <QueryState query={query}>
         {(data) => {
           const pending = pendingChoices(choice, data.groups)
@@ -193,8 +195,6 @@ export default function Categorize() {
                   {data.groups.length > PAGE_SIZE ? ' (de todas as páginas)' : ''}
                 </button>
               )}
-
-              <SalaryReview />
 
               <TransfersReview />
             </>

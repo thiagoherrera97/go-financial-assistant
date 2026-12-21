@@ -198,6 +198,7 @@ type salaryPartJSON struct {
 	ExpectedDate   string   `json:"expectedDate"`
 	Amount         float64  `json:"amount"`
 	Received       bool     `json:"received"`
+	Guessed        bool     `json:"guessed,omitempty"`
 	ReceivedDate   *string  `json:"receivedDate"`
 	ReceivedAmount *float64 `json:"receivedAmount"`
 }
@@ -221,6 +222,7 @@ func (a *api) salary(w http.ResponseWriter, r *http.Request) {
 		expected += s.Amount
 		if s.Received != nil {
 			p.Received = true
+			p.Guessed = s.Guessed
 			p.ReceivedDate = dayString(&s.Received.Date)
 			amount := s.Received.Amount
 			p.ReceivedAmount = &amount

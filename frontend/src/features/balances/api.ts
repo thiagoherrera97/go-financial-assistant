@@ -75,6 +75,8 @@ export interface SalaryPart {
   expectedDate: string
   amount: number
   received: boolean
+  /** true quando o app casou por palpite (ex.: parte adiantada ou valor diferente) e espera confirmação. */
+  guessed?: boolean
   receivedDate: string | null
   receivedAmount: number | null
 }

@@ -213,3 +213,54 @@ func TestSalaryKind(t *testing.T) {
 		t.Error("Valid")
 	}
 }
+
+func TestSalaryMonthEarlySecondPartAndThirteenth(t *testing.T) {
+	parts := []SalaryPart{{15, 1920}, {30, 2353.44}}
+	dec := ymd(2026, 12, 1)
+	credits := []SalaryCredit{
+		{ID: "p1", Date: ymd(2026, 12, 15), Amount: 1920.00, Label: "LIQUIDO DE VENCIMENTO 04481226269"},
+		{ID: "p2", Date: ymd(2026, 12, 18), Amount: 2422.70, Label: "LIQUIDO DE VENCIMENTO 04481226269"},
+		{ID: "d13", Date: ymd(2026, 12, 18), Amount: 2053.63, Label: "LIQUIDO DE VENCIMENTO - 13 SALARIO 04481226269"},
+	}
+
+	got, extras := SalaryMonth(parts, dec, credits)
+	if got[0].Received == nil || got[0].Received.ID != "p1" || got[0].Guessed {
+		t.Errorf("dia 15 = %+v: deve casar sem palpite", got[0])
+	}
+	if got[1].Received == nil || got[1].Received.ID != "p2" || !got[1].Guessed {
+		t.Errorf("dia 30 = %+v: parte adiantada no dia 18 deve casar como palpite (sem duplicar a receber)", got[1])
+	}
+	if len(extras) != 1 || extras[0].ID != "d13" {
+		t.Errorf("extras = %+v: só o 13º", extras)
+	}
+
+	reviews := SalaryReviews(parts, dec, credits)
+	if len(reviews) != 2 {
+		t.Fatalf("reviews = %+v: espera 2 (parte adiantada + 13º)", reviews)
+	}
+	byID := map[string]SalaryReview{}
+	for _, r := range reviews {
+		byID[r.Credit.ID] = r
+	}
+	if r := byID["p2"]; r.Suggest != SalaryKindPart || r.Day != 30 {
+		t.Errorf("palpite da 2ª parte = %+v", r)
+	}
+	if r := byID["d13"]; r.Suggest != SalaryKindThirteenth {
+		t.Errorf("palpite do 13º = %+v", r)
+	}
+
+	// Mesmo que o 13º caia perto do dia 15 com valor parecido, a descrição impede que ele roube a parte do salário.
+	got, extras = SalaryMonth(parts, dec, []SalaryCredit{
+		{ID: "d13-near", Date: ymd(2026, 12, 15), Amount: 1920, Label: "LIQUIDO DE VENCIMENTO - 13 SALARIO"},
+	})
+	if got[0].Received != nil || len(extras) != 1 || extras[0].ID != "d13-near" {
+		t.Errorf("13º não pode roubar parte do salário: status=%+v extras=%+v", got, extras)
+	}
+
+	// Decisão manual sobre um crédito não afeta o outro.
+	credits[2].Kind = SalaryKindThirteenth
+	reviewsAfter := SalaryReviews(parts, dec, credits)
+	if len(reviewsAfter) != 1 || reviewsAfter[0].Credit.ID != "p2" || reviewsAfter[0].Suggest != SalaryKindPart || reviewsAfter[0].Day != 30 {
+		t.Errorf("depois de confirmar o 13º, só a 2ª parte continua pendente: %+v", reviewsAfter)
+	}
+}
